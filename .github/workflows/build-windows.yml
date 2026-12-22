@@ -21,7 +21,11 @@ jobs:
         run: |
           cmake -S WindowsHost -B build -A x64
           cmake --build build --config Release -- /v:m 2>&1 | Tee-Object build.log
-          if ($LASTEXITCODE) { Select-String -Path build.log -Pattern 'error' | Select-Object -First 9 | ForEach-Object { "::error::$($_.Line)" }; exit 1 }
+          if ($LASTEXITCODE) {
+            $errors = Select-String -Path build.log -Pattern ' (error|warning) [A-Z]+\d+' | ForEach-Object { $_.Line -replace ' \[.*$' -replace '^.*\\' } | Select-Object -Unique
+            "::error::" + (($errors | Select-Object -First 60) -join '%0A')
+            exit 1
+          }
 
       - name: Protocol test
         run: ctest --test-dir build -C Release --output-on-failure
@@ -38,10 +42,22 @@ jobs:
           choco install nefcon -y --no-progress | Select-Object -Last 3
           Invoke-WebRequest https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip -OutFile vdd.zip
           Expand-Archive vdd.zip vdd
-          $inf = (Get-ChildItem vdd -Recurse -Filter *.inf)[0]
+          $inf = (Get-ChildItem vdd -Recurse -Filter *.inf)[0].FullName
           New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
           Get-ChildItem vdd -Recurse -Filter vdd_settings.xml | Copy-Item -Destination C:\VirtualDisplayDriver
-          Get-ChildItem vdd -Recurse | ForEach-Object FullName
+          $display = '4D36E968-E325-11CE-BFC1-08002BE10318'
+          $output = & {
+            Get-ChildItem vdd -Recurse | ForEach-Object Name
+            nefconc --create-device-node --hardware-id Root\MttVDD --class-name Display --class-guid $display
+            nefconc --install-driver --inf-path $inf
+            Start-Sleep 5
+            Get-PnpDevice -Class Display | ForEach-Object { "$($_.Status) $($_.FriendlyName) $($_.Problem)" }
+          } 2>&1
+          $output
+          "::notice::" + ($output -join '%0A')
+
+      - name: End-to-end test on the virtual display
+        run: python WindowsHost/tests/e2e.py build/Release/headless.exe --virtual
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -3,6 +3,7 @@
 #include <d3d11.h>
 #include <mfapi.h>
 #include <mftransform.h>
+#include <strmif.h>
 #include <winrt/base.h>
 
 #include <functional>
