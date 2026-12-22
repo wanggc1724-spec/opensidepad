@@ -301,7 +301,7 @@ void Host::stream(Connection& connection) {
         } catch (const winrt::hresult_error& error) {
             // The secure desktop and driver updates interrupt capture for a while.
             failures = Clock::now() - started > std::chrono::seconds(10) ? 1 : failures + 1;
-            setStatus(L"Can't send the display: " + std::wstring(error.message()));
+            setStatus(L"Can't send the display: " + std::wstring(error.message()) + L" (" + std::to_wstring(uint32_t(error.code())) + L")");
             if (failures >= 10) break;
             Sleep(500);
         }

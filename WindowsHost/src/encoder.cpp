@@ -199,6 +199,7 @@ com_ptr<IMFSample> Encoder::convert(ID3D11Texture2D* picture) {
     check_hresult(converter_->ProcessInput(0, sample.get(), 0));
     auto converted = processOutput(converter_.get());
     if (!converted) throw winrt::hresult_error(E_UNEXPECTED, L"The picture could not be converted.");
+    while (processOutput(converter_.get())) {}  // Until it asks for input it may refuse the next picture.
     return converted;
 }
 

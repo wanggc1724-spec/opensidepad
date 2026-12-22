@@ -25,7 +25,7 @@ def last(prefix):
 
 
 def check(condition, text):
-    print(("ok: " if condition else "::error::FAILED: ") + text, flush=True)
+    print("ok: " + text if condition else "::error::FAILED: " + "%0A".join([text, *lines[-25:]]), flush=True)
     if not condition:
         host.kill()
         sys.exit(1)
