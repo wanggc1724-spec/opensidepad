@@ -24,12 +24,19 @@ OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) �
 | USB | 需要 `adb`：`brew install --cask android-platform-tools` | 打开 USB 调试 |
 | Wi-Fi | 和平板在同一网络，建议 5 GHz | 扫码需要相机权限，也可以输入配对码 |
 
-## 编译
+## 安装
 
-目前没有现成的安装包，需要自己编译。
+到 [Releases](https://github.com/wanggc1724-spec/opensidepad/releases/latest) 下载：
+
+- **Mac**：`OpenSidePad-1.4.0-mac-universal.dmg`，支持 Apple 芯片和 Intel。打开后把 OpenSidePad 拖到“应用程序”。
+- **Android**：`OpenSidePad-1.4.0-android.apk`，在平板上打开安装，按提示允许安装未知来源应用。
+
+Mac 版没有经过 Apple 公证，第一次打开会被系统拦下。先点“完成”，再到“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。
+
+## 自己编译
 
 ```bash
-git clone https://gitee.com/william-occam/opensidepad.git
+git clone https://github.com/wanggc1724-spec/opensidepad.git
 cd opensidepad
 
 # Mac：在项目目录生成 OpenSidePad.app 和 dmg
