@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.1] - 2026-12-23
+
+- Fixed: no sound on the tablet after reconnecting while an app was in its own full screen mode.
+
 ## [1.4.0] - 2026-12-23
 
 First version of OpenSidePad, based on SideScreen 1.3.0 by Tran Vuong Quoc Dat. Entries below are SideScreen's.

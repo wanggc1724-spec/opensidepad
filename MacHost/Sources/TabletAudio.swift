@@ -81,14 +81,27 @@ final class TabletAudio {
         return windows.filter { !moving.contains($0.pid) }.map { ($0.pid, $0.frame) }
     }
 
+    /// Ordinary windows, and raised ones that cover most of a display: apps
+    /// with their own full screen mode (抖音) put that window on a higher layer,
+    /// and may not resize it with the display. Smaller raised windows are
+    /// menus and panels.
+    static func counts(layer: Int, frame: CGRect, displays: [CGRect]) -> Bool {
+        layer == 0 || (layer > 0 && displays.contains { display in
+            let shared = display.intersection(frame)
+            return shared.width * shared.height > display.width * display.height / 2
+        })
+    }
+
     private static func visibleWindows() -> [(id: CGWindowID, pid: pid_t, frame: CGRect)] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let displays = Array(VirtualDisplayManager.displayFrames().values)
         return list.compactMap { info in
-            guard info[kCGWindowLayer as String] as? Int == 0,
+            guard let layer = info[kCGWindowLayer as String] as? Int,
                   let id = info[kCGWindowNumber as String] as? CGWindowID,
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != getpid(),
                   let bounds = info[kCGWindowBounds as String] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
+                  let frame = CGRect(dictionaryRepresentation: bounds),
+                  counts(layer: layer, frame: frame, displays: displays) else { return nil }
             return (id, pid, frame)
         }
     }

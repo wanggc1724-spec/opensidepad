@@ -28,8 +28,8 @@ OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) �
 
 到 [Releases](https://github.com/wanggc1724-spec/opensidepad/releases/latest) 下载：
 
-- **Mac**：`OpenSidePad-1.4.0-mac-universal.dmg`，支持 Apple 芯片和 Intel。打开后把 OpenSidePad 拖到“应用程序”。
-- **Android**：`OpenSidePad-1.4.0-android.apk`，在平板上打开安装，按提示允许安装未知来源应用。
+- **Mac**：名字以 `mac-universal.dmg` 结尾的文件，支持 Apple 芯片和 Intel。打开后把 OpenSidePad 拖到“应用程序”。
+- **Android**：名字以 `android.apk` 结尾的文件，在平板上打开安装，按提示允许安装未知来源应用。
 
 Mac 版没有经过 Apple 公证，第一次打开会被系统拦下。先点“完成”，再到“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。
 
