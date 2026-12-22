@@ -39,7 +39,9 @@ jobs:
       - name: Install the virtual display driver
         shell: pwsh
         run: |
-          choco install nefcon -y --no-progress | Select-Object -Last 3
+          Invoke-WebRequest https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip -OutFile nefcon.zip
+          Expand-Archive nefcon.zip nefcon
+          $nefcon = (Get-ChildItem nefcon -Recurse -Filter nefconc.exe | Where-Object FullName -Match 'x64')[0].FullName
           Invoke-WebRequest https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip -OutFile vdd.zip
           Expand-Archive vdd.zip vdd
           $inf = (Get-ChildItem vdd -Recurse -Filter *.inf)[0].FullName
@@ -48,8 +50,8 @@ jobs:
           $display = '4D36E968-E325-11CE-BFC1-08002BE10318'
           $output = & {
             Get-ChildItem vdd -Recurse | ForEach-Object Name
-            nefconc --create-device-node --hardware-id Root\MttVDD --class-name Display --class-guid $display
-            nefconc --install-driver --inf-path $inf
+            & $nefcon --create-device-node --hardware-id Root\MttVDD --class-name Display --class-guid $display
+            & $nefcon --install-driver --inf-path $inf
             Start-Sleep 5
             Get-PnpDevice -Class Display | ForEach-Object { "$($_.Status) $($_.FriendlyName) $($_.Problem)" }
           } 2>&1
