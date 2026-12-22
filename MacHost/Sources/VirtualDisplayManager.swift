@@ -9,6 +9,17 @@ class VirtualDisplayManager {
     private var displayDescriptor: CGVirtualDisplayDescriptor?
     private var displaySettings: CGVirtualDisplaySettings?
     private var screenParamsObserver: NSObjectProtocol?
+    /// 0 for the main display, 1 and 2 for extra ones: macOS and the saved
+    /// position tell them apart by it.
+    private let slot: Int
+
+    init(slot: Int = 0) {
+        self.slot = slot
+    }
+
+    private func positionKey(_ name: String) -> String {
+        slot == 0 ? "SideScreen_\(name)" : "SideScreen_\(name)_\(slot + 1)"
+    }
 
     var displayID: CGDirectDisplayID? {
         return virtualDisplay?.displayID
@@ -57,7 +68,7 @@ class VirtualDisplayManager {
         // Use width * 10000 + height so (3840,2400) ≠ (2400,3840) — avoids portrait/landscape collision
         descriptor.productID = UInt32((physW * 10000 + physH) & 0xFFFFFFFF)
         descriptor.vendorID = 0xEEEE
-        descriptor.serialNum = 0x0001
+        descriptor.serialNum = UInt32(slot + 1)
 
         self.displayDescriptor = descriptor
 
@@ -264,9 +275,9 @@ class VirtualDisplayManager {
     func saveDisplayPosition() {
         guard let position = getDisplayPosition() else { return }
         let defaults = UserDefaults.standard
-        defaults.set(Int(position.x), forKey: "SideScreen_positionX")
-        defaults.set(Int(position.y), forKey: "SideScreen_positionY")
-        defaults.set(true, forKey: "SideScreen_hasPosition")
+        defaults.set(Int(position.x), forKey: positionKey("positionX"))
+        defaults.set(Int(position.y), forKey: positionKey("positionY"))
+        defaults.set(true, forKey: positionKey("hasPosition"))
         print("💾 Saved display position: (\(Int(position.x)), \(Int(position.y)))")
     }
 
@@ -278,13 +289,13 @@ class VirtualDisplayManager {
         defer { ensurePhysicalDisplayStaysMain() }
 
         let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: "SideScreen_hasPosition") else {
+        guard defaults.bool(forKey: positionKey("hasPosition")) else {
             print("📍 No saved display position found")
             return
         }
 
-        let x = defaults.integer(forKey: "SideScreen_positionX")
-        let y = defaults.integer(forKey: "SideScreen_positionY")
+        let x = defaults.integer(forKey: positionKey("positionX"))
+        let y = defaults.integer(forKey: positionKey("positionY"))
 
         // A position saved while the tablet was the Mac's only screen is the
         // main slot (0,0). Re-applying it with a physical display attached
@@ -301,6 +312,46 @@ class VirtualDisplayManager {
         } catch {
             print("⚠️  Failed to restore display position: \(error)")
         }
+    }
+
+    /// Where every online display is now.
+    static func displayFrames() -> [CGDirectDisplayID: CGRect] {
+        var online = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &online, &count) == .success else { return [:] }
+        return Dictionary(uniqueKeysWithValues: online.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) })
+    }
+
+    /// Where an extra display goes: its saved place if that is free, else to
+    /// the right of all others.
+    static func originForExtraDisplay(size: CGSize, saved: CGPoint?, others: [CGRect]) -> CGPoint {
+        if let saved = saved, !others.contains(where: { $0.intersects(CGRect(origin: saved, size: size)) }) {
+            return saved
+        }
+        let rightmost = others.max { $0.maxX < $1.maxX }
+        return CGPoint(x: rightmost?.maxX ?? 0, y: rightmost?.minY ?? 0)
+    }
+
+    /// Place this extra display and put the others back where they were:
+    /// macOS inserts a new display next to the main one and pushes them aside.
+    func placeExtraDisplay(others: [CGDirectDisplayID: CGRect]) {
+        guard let displayID = displayID else { return }
+        let defaults = UserDefaults.standard
+        let saved = defaults.bool(forKey: positionKey("hasPosition"))
+            ? CGPoint(x: defaults.integer(forKey: positionKey("positionX")), y: defaults.integer(forKey: positionKey("positionY")))
+            : nil
+        let origin = Self.originForExtraDisplay(size: CGDisplayBounds(displayID).size, saved: saved, others: Array(others.values))
+
+        var config: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&config) == .success, let config = config else { return }
+        for (id, frame) in others {
+            CGConfigureDisplayOrigin(config, id, Int32(frame.minX), Int32(frame.minY))
+        }
+        CGConfigureDisplayOrigin(config, displayID, Int32(origin.x), Int32(origin.y))
+        // Session-scoped for the same reason as setDisplayPosition.
+        let result = CGCompleteDisplayConfiguration(config, .forSession)
+        if result != .success { debugLog("Placing display \(slot + 1) failed: \(result.rawValue)") }
+        ensurePhysicalDisplayStaysMain()
     }
 
     /// Online displays other than this virtual display. Filters by the vendor

@@ -37,10 +37,10 @@ enum StatusDetector {
         }
     }
 
-    /// Heuristic: parse `adb reverse --list` for `tcp:<port> tcp:<port>`.
+    /// Heuristic: parse `adb reverse --list` for `tcp:<port> tcp:<hostPort>`.
     /// `serial` targets one device; without it adb refuses as soon as two
     /// devices are attached ("more than one device").
-    static func adbReverseConfigured(port: Int, serial: String? = nil) -> Bool {
+    static func adbReverseConfigured(port: Int, hostPort: Int, serial: String? = nil) -> Bool {
         guard let adbPath = adbExecutablePath() else { return false }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: adbPath)
@@ -56,7 +56,7 @@ enum StatusDetector {
         }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         let output = String(data: data, encoding: .utf8) ?? ""
-        return output.contains("tcp:\(port) tcp:\(port)")
+        return output.contains("tcp:\(port) tcp:\(hostPort)")
     }
 
     private static var cachedAdbPath: String?

@@ -46,6 +46,13 @@ private enum WireMessage {
     /// Server→client, 4-byte size + PCM (48 kHz stereo, interleaved s16le). Sent ONLY to
     /// clients that sent clientSupportsAudio.
     static let audio: UInt8 = 20
+    /// Client→server, 8-byte payload: the capture timestamp of a frame that
+    /// arrived. Sent only for frames with `ackRequested` set.
+    static let frameAck: UInt8 = 21
+
+    /// Flag bits of videoFrameWithMetadata. Older clients read only bit 0.
+    static let keyframeFlag: UInt8 = 1
+    static let ackRequested: UInt8 = 2
 }
 
 private extension String {
@@ -248,6 +255,27 @@ class StreamingServer {
     /// invalidated (nil); the owner should install a fresh one.
     var onPairingCodeExhausted: (() -> Void)?
 
+    /// The link caught up after `isCongested`. Network queue.
+    var onLinkCleared: (() -> Void)?
+
+    private struct LinkState {
+        /// Frames sent and not yet acknowledged, oldest first.
+        var inFlight: [UInt64] = []
+        /// Older clients never acknowledge; nothing is held back for them.
+        var clientAcks = false
+    }
+    private let linkState = OSAllocatedUnfairLock(initialState: LinkState())
+    private static let congestedAfterNs: UInt64 = 80_000_000
+
+    /// Frames are queueing up on the way to the tablet. The capture skips
+    /// frames BEFORE encoding them, so the stream stays decodable.
+    var isCongested: Bool {
+        linkState.withLock { state in
+            guard state.clientAcks, let oldest = state.inFlight.first else { return false }
+            return DispatchTime.now().uptimeNanoseconds &- oldest > Self.congestedAfterNs
+        }
+    }
+
     private let frameQueue = DispatchQueue(label: "frameQueue", qos: .userInteractive)
     private let receiveQueue = DispatchQueue(label: "receiveQueue", qos: .userInteractive)
     private let networkQueue = DispatchQueue(label: "networkQueue", qos: .userInteractive)
@@ -397,6 +425,7 @@ class StreamingServer {
         startupPrepared = false
         startupHeld = false
         waitingForSyncFrame = true
+        linkState.withLock { $0 = LinkState() }
         inputBuffer.removeAll(keepingCapacity: true)
         connection = newConnection
         droppedFrames = 0
@@ -890,6 +919,12 @@ class StreamingServer {
                     if connectionReady { sendDesktopGeometry() }
                 }
 
+            case WireMessage.frameAck:
+                guard inputBuffer.count >= 9 else { return }
+                let timestamp = inputBuffer.dropFirst().prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+                consumeInputBytes(9)
+                handleFrameAck(timestamp)
+
             case WireMessage.clientSupportsAudio:
                 consumeInputBytes(1)
                 clientSupportsAudio = true
@@ -945,6 +980,17 @@ class StreamingServer {
         }
     }
 
+    private func handleFrameAck(_ timestamp: UInt64) {
+        let wasCongested = isCongested
+        let first = linkState.withLock { state -> Bool in
+            defer { state.clientAcks = true }
+            state.inFlight.removeAll { $0 <= timestamp }
+            return !state.clientAcks
+        }
+        if first { debugLog("Client acknowledges frames") }
+        if wasCongested, !isCongested { onLinkCleared?() }
+    }
+
     private func handleTouchMessage(_ data: Data, pointerCount: Int) {
         let x1 = data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 2, as: Float.self) }
         let y1 = data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 6, as: Float.self) }
@@ -993,6 +1039,11 @@ class StreamingServer {
             guard let self = self else { return }
 
             let packet = self.makeFramePacket(data, timestamp: timestamp, isKeyframe: isKeyframe)
+            self.linkState.withLock { state in
+                state.inFlight.append(timestamp)
+                // Clients that never acknowledge must not grow this forever.
+                if !state.clientAcks, state.inFlight.count > 240 { state.inFlight.removeFirst() }
+            }
 
             connection.send(content: packet, completion: .contentProcessed { error in
                 if error != nil {
@@ -1024,7 +1075,7 @@ class StreamingServer {
             var packet = Data(capacity: data.count + 14)
             packet.append(WireMessage.videoFrameWithMetadata)
             appendFrameSize(data.count, to: &packet)
-            packet.append(isKeyframe ? 1 : 0)
+            packet.append((isKeyframe ? WireMessage.keyframeFlag : 0) | WireMessage.ackRequested)
             var captureTimestamp = timestamp.bigEndian
             withUnsafeBytes(of: &captureTimestamp) { packet.append(contentsOf: $0) }
             packet.append(data)

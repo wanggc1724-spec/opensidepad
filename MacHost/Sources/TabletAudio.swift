@@ -27,6 +27,7 @@ final class TabletAudio {
     // controlQueue only
     private var stopped = false
     private var apps: Set<pid_t> = []
+    private var lastFrames: [CGWindowID: CGRect] = [:]
     private var tapped: Set<AudioObjectID> = []
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
@@ -73,14 +74,22 @@ final class TabletAudio {
         return previous.subtracting(largest.keys).union(here)
     }
 
-    private static func visibleWindows() -> [(pid: pid_t, frame: CGRect)] {
+    /// Leaves out every app that has a window in motion. Dragged windows, and
+    /// all windows while Spaces slide, pass over displays they don't end up on.
+    static func settled(_ windows: [(id: CGWindowID, pid: pid_t, frame: CGRect)], last: [CGWindowID: CGRect]) -> [(pid: pid_t, frame: CGRect)] {
+        let moving = Set(windows.filter { last[$0.id] != $0.frame }.map(\.pid))
+        return windows.filter { !moving.contains($0.pid) }.map { ($0.pid, $0.frame) }
+    }
+
+    private static func visibleWindows() -> [(id: CGWindowID, pid: pid_t, frame: CGRect)] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         return list.compactMap { info in
             guard info[kCGWindowLayer as String] as? Int == 0,
+                  let id = info[kCGWindowNumber as String] as? CGWindowID,
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != getpid(),
                   let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
-            return (pid, frame)
+            return (id, pid, frame)
         }
     }
 
@@ -94,7 +103,9 @@ final class TabletAudio {
     @available(macOS 14.2, *)
     private func refresh(display: CGRect) {
         guard !stopped else { return }
-        apps = Self.appsOnDisplay(display, windows: Self.visibleWindows(), previous: apps)
+        let windows = Self.visibleWindows()
+        apps = Self.appsOnDisplay(display, windows: Self.settled(windows, last: lastFrames), previous: apps)
+        lastFrames = Dictionary(windows.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
 
         let processes = Set(Self.audioProcesses().filter { process in
             guard let pid: pid_t = Self.read(process, kAudioProcessPropertyPID, 0) else { return false }

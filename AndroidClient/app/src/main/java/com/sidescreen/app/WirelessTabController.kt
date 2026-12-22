@@ -127,11 +127,12 @@ class WirelessTabController(
      * confusing because it could run silently while the user toggled tabs.
      */
     fun show() {
+        val entry = storage.load()
         when {
-            cameraPerm.isPermanentlyDenied() -> transition(State.PERM_DENIED)
-            storage.load() == null -> transition(State.FIRST_TIME)
+            // Reconnecting needs no camera: only a tablet without a pairing has to scan.
+            entry == null && cameraPerm.isPermanentlyDenied() -> transition(State.PERM_DENIED)
+            entry == null -> transition(State.FIRST_TIME)
             else -> {
-                val entry = storage.load()!!
                 views.idleMacName.text = entry.macName
                 views.idleMacIp.text = entry.addressLabel
                 transition(State.PAIRED_IDLE)

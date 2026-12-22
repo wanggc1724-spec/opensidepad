@@ -520,22 +520,19 @@ struct SettingsView: View {
     private var displayPane: some View {
         FrostedGroupBox(title: "Display Configuration", icon: "display") {
             VStack(alignment: .leading, spacing: 16) {
-                // Number of displays: more than one is part of Side Screen
-                // Pro. Shown, not selectable.
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Number of displays")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
-                        ProBadge()
                         Spacer()
-                        // The system segmented control, stretched; 2 and 3
-                        // are there to be seen, not chosen.
-                        WideSegmentedControl(labels: ["1", "2", "3"], selectedIndex: .constant(0), enabledCount: 1)
-                            .frame(width: 200, height: 24)
-                            .help("Two or three tablets at once are part of SideScreen Pro")
+                        WideSegmentedControl(
+                            labels: ["1", "2", "3"],
+                            selectedIndex: Binding(get: { settings.displayCount - 1 }, set: { settings.displayCount = $0 + 1 })
+                        )
+                        .frame(width: 200, height: 24)
                     }
-                    Text("One tablet, one display. Two or three tablets at once, each as its own display, are part of SideScreen Pro.")
+                    Text("Each tablet gets its own display, by USB or Wi‑Fi. For Wi‑Fi, pair each one with its display's QR code under Connection.")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -578,6 +575,11 @@ struct SettingsView: View {
                         RoundedRectangle(cornerRadius: 6)
                             .fill(Color.primary.opacity(0.04))
                     )
+                    ForEach(1..<max(settings.displayCount, 1), id: \.self) { slot in
+                        Text("Display \(slot + 1) (USB or Wi‑Fi): \(settings.extraDisplayStatus[slot] ?? "Not running")")
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary)
+                    }
                     Text("The display takes one connection, USB or Wi‑Fi; changing it disconnects the tablet.")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary.opacity(0.7))
@@ -1066,8 +1068,8 @@ struct SettingsView: View {
             }
         }
 
-        // Wireless-mode-only: QR + Paired Devices.
-        if settings.connectionMode == .wireless {
+        // Displays that take Wi-Fi: QR + Paired Devices.
+        if settings.connectionMode == .wireless || settings.displayCount > 1 {
             WirelessSection(settings: settings,
                             pairedDeviceStore: (NSApp.delegate as? AppDelegate)?.pairedDeviceStore ?? PairedDeviceStore())
         }
@@ -1764,6 +1766,10 @@ class DisplaySettings: ObservableObject {
     @Published var connectionMode: ConnectionMode {
         didSet { save("connectionMode", connectionMode.rawValue) }
     }
+    /// Tablets that can be used at once, each as its own display.
+    @Published var displayCount: Int {
+        didSet { save("displayCount", displayCount) }
+    }
     @Published var audioEnabled: Bool {
         didSet { save("audioEnabled", audioEnabled) }
     }
@@ -1793,6 +1799,8 @@ class DisplaySettings: ObservableObject {
     @Published var displaysHaveSeparateSpaces = true
     @Published var adbInstalled = false
     @Published var adbReverseConfigured = false
+    /// What each running extra display is doing, by slot (1 = display 2).
+    @Published var extraDisplayStatus: [Int: String] = [:]
     @Published var usbDeviceConnected = false
     @Published var wifiConnected = false
     @Published var listeningAddress: String?
@@ -1822,6 +1830,7 @@ class DisplaySettings: ObservableObject {
         self.touchEnabled = defaults.object(forKey: keyPrefix + "touchEnabled") as? Bool ?? true
         let modeRaw = defaults.string(forKey: keyPrefix + "connectionMode") ?? ConnectionMode.usb.rawValue
         self.connectionMode = ConnectionMode(rawValue: modeRaw) ?? .usb
+        self.displayCount = min(3, max(1, defaults.object(forKey: keyPrefix + "displayCount") as? Int ?? 1))
         self.audioEnabled = defaults.object(forKey: keyPrefix + "audioEnabled") as? Bool ?? false
         self.autoStartStreamingOnLaunch = defaults.object(forKey: keyPrefix + "autoStartStreamingOnLaunch") as? Bool ?? false
         let startupRaw = defaults.string(forKey: keyPrefix + "startupMode") ?? modeRaw
@@ -1931,7 +1940,7 @@ class DisplaySettings: ObservableObject {
     func resetToDefaults() {
         let keys = ["resolution", "refreshRate", "hiDPI", "bitrate", "quality",
                     "gamingBoost", "port", "rotation", "flipHorizontal", "flipVertical", "showAllResolutions",
-                    "customWidth", "customHeight", "touchEnabled", "audioEnabled", "autoStartStreamingOnLaunch", "startupMode"]
+                    "customWidth", "customHeight", "touchEnabled", "displayCount", "audioEnabled", "autoStartStreamingOnLaunch", "startupMode"]
         for key in keys {
             defaults.removeObject(forKey: keyPrefix + key)
         }
@@ -1950,6 +1959,7 @@ class DisplaySettings: ObservableObject {
         customWidth = 1920
         customHeight = 1200
         touchEnabled = true
+        displayCount = 1
         audioEnabled = false
         autoStartStreamingOnLaunch = false
         startupMode = .usb
@@ -2071,6 +2081,8 @@ struct WirelessSection: View {
     @State private var vpnAddresses: [String] = []
     @State private var pairedDevices: [PairedDevice] = []
     @State private var showResetConfirm = false
+    /// The display the QR is for: 0 is the main one.
+    @State private var pairSlot = 0
     /// Used to force the relative-time labels to recompute every tick even when
     /// the underlying lastConnected timestamp hasn't changed (e.g. while a
     /// device is disconnected and we still want "5 minutes ago" to count up).
@@ -2093,6 +2105,13 @@ struct WirelessSection: View {
             }
             FrostedGroupBox(title: "Pair Device", icon: "qrcode") {
                 VStack(spacing: 8) {
+                    if settings.displayCount > 1 {
+                        Picker("Pair for", selection: $pairSlot) {
+                            ForEach(wirelessSlots, id: \.self) { Text("Display \($0 + 1)").tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
                     if let qr = qrImage {
                         Image(nsImage: qr)
                             .interpolation(.none)
@@ -2111,16 +2130,16 @@ struct WirelessSection: View {
                         .multilineTextAlignment(.center)
                     // String(port): interpolated straight into a Text, the number
                     // is formatted for the locale and reads "54,321".
-                    Text(LANAddressResolver.primaryIPv4().map { "Listening: \($0):" + String(settings.port) } ?? "WiFi disconnected — no LAN address")
+                    Text(LANAddressResolver.primaryIPv4().map { "Listening: \($0):" + String(pairPort) } ?? "WiFi disconnected — no LAN address")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundColor(.secondary)
                     if !vpnAddresses.isEmpty {
-                        Text("VPN: " + vpnAddresses.map { "\($0):\(settings.port)" }.joined(separator: ", "))
+                        Text("VPN: " + vpnAddresses.map { "\($0):\(pairPort)" }.joined(separator: ", "))
                             .font(.system(size: 10, design: .monospaced))
                             .foregroundColor(.secondary)
                             .help("The QR carries this address too. A tablet that cannot reach the Mac on Wi-Fi (another network, or a Wi-Fi that keeps devices apart) connects through the VPN instead, as long as it runs the same VPN.")
                     }
-                    if let code = settings.pairingCode {
+                    if slotInUse == 0, let code = settings.pairingCode {
                         HStack(spacing: 10) {
                             VStack { Divider() }
                             Text("No camera on your tablet?")
@@ -2211,6 +2230,8 @@ struct WirelessSection: View {
         // two-parameter form requires macOS 14 and would block Ventura.
         // Deprecation is a compile-time warning only on Xcode 15+ SDKs.
         .onChange(of: settings.port) { _ in refreshQR() }
+        .onChange(of: slotInUse) { _ in refreshQR() }
+        .onAppear { pairSlot = slotInUse }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { now in
             nowTick = now
             refreshPaired()
@@ -2229,13 +2250,24 @@ struct WirelessSection: View {
         }
     }
 
+    /// Displays a tablet can reach over Wi-Fi.
+    private var wirelessSlots: [Int] {
+        Array((settings.connectionMode == .wireless ? 0 : 1)..<max(1, settings.displayCount))
+    }
+
+    private var slotInUse: Int {
+        wirelessSlots.contains(pairSlot) ? pairSlot : wirelessSlots.first ?? 0
+    }
+
+    private var pairPort: Int { Int(settings.port) + slotInUse }
+
     private func refreshQR() {
         let token = WirelessAuth.loadOrCreate()
         let interfaces = LANAddressResolver.ipv4Interfaces()
         let host = LANAddressResolver.primary(in: interfaces) ?? "0.0.0.0"
         let vpn = LANAddressResolver.vpnAddresses(in: interfaces)
         let name = Host.current().localizedName ?? "Mac"
-        let url = PairingURL.build(host: host, port: settings.port, token: token, name: name, altHosts: vpn)
+        let url = PairingURL.build(host: host, port: UInt16(clamping: pairPort), token: token, name: name, altHosts: vpn)
         guard url != qrURL || qrImage == nil else { return }
         qrURL = url
         vpnAddresses = vpn

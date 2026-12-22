@@ -55,6 +55,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let pairedDeviceStore = PairedDeviceStore()
     let deviceProfileStore = DeviceProfileStore()
     private var tabletAudio: TabletAudio?
+    /// Second and third tablet, by slot.
+    private var extraDisplays: [Int: ExtraDisplay] = [:]
+    private var usbSlots = USBSlots()
     /// Profile key of the tablet currently streaming (nil when none, or when
     /// it is an older USB app that does not identify itself).
     private var activeProfileKey: String?
@@ -170,9 +173,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let port = Int(settings.port)
         Task.detached { [weak self] in
             let devices = StatusDetector.usbDevices()
+            guard let slots = await self?.updateUSBSlots(devices: devices) else { return }
             // Every attached device needs its own reverse (see setupADBReverse).
             let reverseOK = !devices.isEmpty
-                && devices.allSatisfy { StatusDetector.adbReverseConfigured(port: port, serial: $0) }
+                && devices.allSatisfy { StatusDetector.adbReverseConfigured(port: port, hostPort: port + slots[$0, default: 0], serial: $0) }
             await MainActor.run { [weak self] in
                 guard let self = self else { return }
                 
@@ -180,6 +184,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
                 self.settings.usbDeviceConnected = isConnected
                 self.settings.adbReverseConfigured = reverseOK
+                self.reconcileExtraDisplays()
 
                 // Self-healing USB bridge (level-triggered, not edge-triggered):
                 // whenever we are in USB mode with the server running and a
@@ -187,7 +192,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 // Covers replug, adb-server restart, etc. The server lifecycle
                 // is NOT tied to device events — it stays up and the tablet
                 // reconnects via its own connect button.
-                if self.settings.connectionMode == .usb
+                if self.usesUSB
                     && isConnected
                     && self.settings.isRunning
                     && !reverseOK {
@@ -196,6 +201,45 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+    }
+
+    @MainActor
+    private func updateUSBSlots(devices: [String]) -> [String: Int] {
+        usbSlots.update(devices: devices, firstSlot: settings.connectionMode == .usb ? 0 : 1, displayCount: settings.displayCount)
+        return usbSlots.slots
+    }
+
+    /// USB tablets have a display to go to: the main one, or an extra one
+    /// while the main one takes Wi-Fi.
+    private var usesUSB: Bool {
+        settings.connectionMode == .usb || settings.displayCount > 1
+    }
+
+    /// Start or stop extra displays to match the number the user picked.
+    @MainActor
+    private func reconcileExtraDisplays() {
+        let wanted = settings.isRunning ? Set(1..<max(1, settings.displayCount)) : []
+        for slot in extraDisplays.keys where !wanted.contains(slot) {
+            stopExtraDisplay(slot)
+        }
+        for slot in wanted where extraDisplays[slot] == nil {
+            let display = ExtraDisplay(
+                slot: slot,
+                settings: settings,
+                onTouch: { [weak self] displayID, x, y, action, pointerCount, x2, y2 in
+                    self?.handleTouch(on: displayID, x: x, y: y, action: action, pointerCount: pointerCount, x2: x2, y2: y2)
+                },
+                onWirelessTablet: { [weak self] in self?.pairedDeviceStore.upsert(name: $0, lastConnected: Date()) },
+                onStatus: { [weak self] in self?.settings.extraDisplayStatus[slot] = $0 }
+            )
+            extraDisplays[slot] = display
+            Task { await display.start() }
+        }
+    }
+
+    private func stopExtraDisplay(_ slot: Int) {
+        extraDisplays.removeValue(forKey: slot)?.stop()
+        settings.extraDisplayStatus[slot] = nil
     }
 
     @MainActor
@@ -234,6 +278,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     quality: self.settings.effectiveQuality,
                     gamingBoost: gamingBoost
                 )
+                self.extraDisplays.values.forEach {
+                    $0.updateEncoder(bitrateMbps: self.settings.effectiveBitrate, quality: self.settings.effectiveQuality, gamingBoost: gamingBoost)
+                }
             }
             .store(in: &cancellables)
 
@@ -248,6 +295,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     quality: quality,
                     gamingBoost: false
                 )
+                self.extraDisplays.values.forEach { $0.updateEncoder(bitrateMbps: bitrate, quality: quality, gamingBoost: false) }
             }
             .store(in: &cancellables)
 
@@ -258,6 +306,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self = self, self.settings.isRunning, !self.isSwitchingProfile else { return }
                 print("🔄 Display transform changed: \(rotation)°, h=\(flipHorizontal), v=\(flipVertical)")
                 self.streamingServer?.updateDisplayTransform(rotation: rotation, flipHorizontal: flipHorizontal, flipVertical: flipVertical)
+                self.extraDisplays.values.forEach { $0.updateTransform(rotation: rotation, flipHorizontal: flipHorizontal, flipVertical: flipVertical) }
             }
             .store(in: &cancellables)
 
@@ -265,6 +314,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .dropFirst()
             .sink { [weak self] enabled in
                 self?.updateTabletAudio(enabled: enabled)
+                self?.extraDisplays.values.forEach { $0.updateAudio(enabled: enabled) }
             }
             .store(in: &cancellables)
 
@@ -274,6 +324,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .dropFirst()
             .sink { [weak self] enabled in
                 self?.streamingServer?.touchEnabled = enabled
+                self?.extraDisplays.values.forEach { $0.updateTouch(enabled: enabled) }
             }
             .store(in: &cancellables)
 
@@ -485,23 +536,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 print("💡 No authorized Android device found — plug in via USB and allow debugging")
                 return
             }
+            let slots = await self.updateUSBSlots(devices: serials)
             for serial in serials {
-                if StatusDetector.adbReverseConfigured(port: Int(port), serial: serial) {
+                let hostPort = Int(port) + slots[serial, default: 0]
+                if StatusDetector.adbReverseConfigured(port: Int(port), hostPort: hostPort, serial: serial) {
                     debugLog("ADB reverse already configured for \(serial)")
                     continue
                 }
-                await Self.reverseWithRetry(adbPath: adbPath, serial: serial, port: port)
+                await Self.reverseWithRetry(adbPath: adbPath, serial: serial, port: port, hostPort: hostPort)
             }
         }.value
     }
 
-    /// `adb -s <serial> reverse tcp:P tcp:P`, retried up to 3 times — handles
+    /// `adb -s <serial> reverse tcp:P tcp:H`, retried up to 3 times — handles
     /// the first-install authorization delay.
-    private static func reverseWithRetry(adbPath: String, serial: String, port: UInt16) async {
+    private static func reverseWithRetry(adbPath: String, serial: String, port: UInt16, hostPort: Int) async {
         for attempt in 1...3 {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: adbPath)
-            process.arguments = ["-s", serial, "reverse", "tcp:\(port)", "tcp:\(port)"]
+            process.arguments = ["-s", serial, "reverse", "tcp:\(port)", "tcp:\(hostPort)"]
 
             let pipe = Pipe()
             process.standardOutput = pipe
@@ -515,7 +568,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 let output = String(data: data, encoding: .utf8) ?? ""
 
                 if process.terminationStatus == 0 {
-                    print("✅ ADB reverse setup successful for \(serial): tcp:\(port) -> tcp:\(port)")
+                    print("✅ ADB reverse setup successful for \(serial): tcp:\(port) -> tcp:\(hostPort)")
                     return
                 } else {
                     print("⚠️  ADB reverse attempt \(attempt)/3 failed for \(serial): \(output.trimmingCharacters(in: .whitespacesAndNewlines))")
@@ -590,7 +643,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Run ADB setup (USB only) and display init wait in parallel.
             // For wireless mode, skip ADB entirely — the auth handshake gates LAN connections instead.
             await withTaskGroup(of: Void.self) { group in
-                if settings.connectionMode == .usb {
+                if usesUSB {
                     group.addTask { await self.setupADBReverse() }
                 } else {
                     debugLog("Wireless mode: skipping ADB setup")
@@ -670,7 +723,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             streamingServer?.onTouchEvent = { [weak self] x, y, action, pointerCount, x2, y2 in
-                self?.handleTouch(x: x, y: y, action: action, pointerCount: pointerCount, x2: x2, y2: y2)
+                guard let self = self, let displayID = self.virtualDisplayManager?.displayID else { return }
+                self.handleTouch(on: displayID, x: x, y: y, action: action, pointerCount: pointerCount, x2: x2, y2: y2)
             }
 
             streamingServer?.onStats = { [weak self] fps, mbps in
@@ -903,6 +957,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if saveDisplayPosition {
             virtualDisplayManager?.saveDisplayPosition()
         }
+        extraDisplays.keys.forEach(stopExtraDisplay)
         settings.pairingCode = nil
         streamingServer?.expectedPairingCode = nil
 
@@ -982,7 +1037,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Touch Entry Point
 
-    func handleTouch(x: Float, y: Float, action: Int, pointerCount: Int = 1, x2: Float = 0, y2: Float = 0) {
+    func handleTouch(on displayID: CGDirectDisplayID, x: Float, y: Float, action: Int, pointerCount: Int = 1, x2: Float = 0, y2: Float = 0) {
         guard settings.touchEnabled else { return }
 
         if !AXIsProcessTrusted() {
@@ -996,7 +1051,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        guard let displayID = virtualDisplayManager?.displayID else { return }
         let bounds = CGDisplayBounds(displayID)
 
         let p1 = CGPoint(

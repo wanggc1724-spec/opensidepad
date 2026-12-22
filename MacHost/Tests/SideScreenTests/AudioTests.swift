@@ -23,6 +23,13 @@ final class AudioTests: XCTestCase {
         XCTAssertEqual(TabletAudio.appsOnDisplay(tablet, windows: [], previous: [1]), [1])
     }
 
+    func testAppWithAMovingWindowIsLeftOut() {
+        let here = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let windows: [(id: CGWindowID, pid: pid_t, frame: CGRect)] = [(10, 1, here), (11, 1, here), (20, 2, here), (30, 3, here)]
+        let settled = TabletAudio.settled(windows, last: [10: here, 11: here.offsetBy(dx: 50, dy: 0), 20: here])
+        XCTAssertEqual(settled.map(\.pid), [2])
+    }
+
     func testConvertsFloatToWireFormat() throws {
         let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: true))
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512))

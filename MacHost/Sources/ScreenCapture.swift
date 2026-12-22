@@ -78,6 +78,8 @@ class ScreenCapture {
     private var encodeQueue: DispatchQueue?
     private var pendingEncodes: Int32 = 0
     private var lastPixelBuffer: CVPixelBuffer?
+    /// A frame was left out because the link was congested.
+    private let skippedFrame = OSAllocatedUnfairLock(initialState: false)
 
     /// Callback when capture method changes (e.g. SCStream → CGDisplayStream fallback)
     var onCaptureMethodChanged: ((String) -> Void)?
@@ -122,6 +124,18 @@ class ScreenCapture {
         encodeQueue?.async {
             encoder.encode(pixelBuffer: cached, presentationTimeStamp: pts)
         }
+    }
+
+    /// Without this, a change skipped just before the screen went still would
+    /// stay invisible.
+    private func encodeSkippedFrame() {
+        let skipped = skippedFrame.withLock { state -> Bool in
+            defer { state = false }
+            return state
+        }
+        guard skipped, let encoder, let cached = lastPixelBuffer else { return }
+        let pts = CMTime(value: CMTimeValue(DispatchTime.now().uptimeNanoseconds / 1000), timescale: 1_000_000)
+        encodeQueue?.async { encoder.encode(pixelBuffer: cached, presentationTimeStamp: pts) }
     }
 
     var displayWidth: Int {
@@ -406,12 +420,17 @@ class ScreenCapture {
 
             if let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
                 self.lastPixelBuffer = imageBuffer
+                if self.currentServer?.isCongested == true {
+                    self.skippedFrame.withLock { $0 = true }
+                    return
+                }
+                self.skippedFrame.withLock { $0 = false }
                 OSAtomicIncrement32(&self.pendingEncodes)
                 queue.async {
                     self.encoder?.encode(pixelBuffer: imageBuffer, presentationTimeStamp: pts)
                     OSAtomicDecrement32(&self.pendingEncodes)
                 }
-            } else if let cached = self.lastPixelBuffer {
+            } else if let cached = self.lastPixelBuffer, self.currentServer?.isCongested != true {
                 OSAtomicIncrement32(&self.pendingEncodes)
                 queue.async {
                     self.encoder?.encode(pixelBuffer: cached, presentationTimeStamp: pts)
@@ -444,6 +463,8 @@ class ScreenCapture {
         encoder?.onEncodedFrame = { [weak server] data, timestamp, isKeyframe in
             server?.sendFrame(data, timestamp: timestamp, isKeyframe: isKeyframe)
         }
+
+        server?.onLinkCleared = { [weak self] in self?.encodeSkippedFrame() }
 
         // Apply any keyframe request that arrived before the encoder existed
         let shouldForceInitialKeyframe = keyframeRequestLock.withLock { state -> Bool in

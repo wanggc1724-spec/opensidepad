@@ -5,6 +5,8 @@ import android.media.MediaFormat
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -585,10 +587,27 @@ class StreamClient(
         }
     }
 
+    /** Keeps Wi-Fi power saving from holding frames back while streaming. */
+    private fun acquireWifiLock(): WifiManager.WifiLock? {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
+        val mode =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                @Suppress("DEPRECATION")
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+        return wifi.createWifiLock(mode, "SideScreen:stream").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
     private suspend fun receiveData() =
         withContext(Dispatchers.IO) {
             val input = inputStream ?: return@withContext
             val audioPlayer = AudioPlayer()
+            val wifiLock = if (socket?.inetAddress?.isLoopbackAddress == false) acquireWifiLock() else null
 
             try {
                 while (isConnected) {
@@ -661,6 +680,7 @@ class StreamClient(
                 }
             } finally {
                 audioPlayer.release()
+                wifiLock?.release()
                 disconnect()
             }
         }
@@ -790,9 +810,11 @@ class StreamClient(
         }
 
         var isKeyframe = false
+        var ackTimestamp: Long? = null
         if (hasMetadata) {
             val flags = input.readUnsignedByte()
-            input.readLong() // Host capture timestamp; clocks are not comparable with Android.
+            val hostTimestamp = input.readLong() // Clocks are not comparable with Android.
+            if ((flags and FRAME_FLAG_ACK_REQUESTED) != 0) ackTimestamp = hostTimestamp
             isKeyframe = (flags and FRAME_FLAG_KEYFRAME) != 0
         }
 
@@ -805,7 +827,9 @@ class StreamClient(
 
         // Capture timestamp after full frame received for accurate age tracking.
         val receiveTimestamp = System.nanoTime()
-        checkKeyframeFreshness(receiveTimestamp, isKeyframe)
+        // A Mac that asks for acknowledgements leaves frames out on a slow link; asking for
+        // keyframes then would only add to the queue.
+        if (ackTimestamp != null) sendFrameAck(ackTimestamp) else checkKeyframeFreshness(receiveTimestamp, isKeyframe)
         diagFrameCount++
         if (diagFrameCount == 1L) {
             diagLog(
@@ -824,6 +848,17 @@ class StreamClient(
             releaseBuffer(frameData)
         }
         updateStats(frameSize)
+    }
+
+    /** Tells the Mac how fast frames get through, so it can hold back while the link is congested. */
+    private fun sendFrameAck(hostTimestamp: Long) {
+        touchScope.launch {
+            try {
+                val message = ByteBuffer.allocate(9).put(MESSAGE_FRAME_ACK.toByte()).putLong(hostTimestamp)
+                socket?.getOutputStream()?.write(message.array())
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun checkKeyframeFreshness(
@@ -905,7 +940,9 @@ class StreamClient(
         private const val MESSAGE_CLIENT_SUPPORTS_AUDIO = 19
         private const val MESSAGE_AUDIO = 20
         private const val MAX_AUDIO_SIZE = 1024 * 1024
+        private const val MESSAGE_FRAME_ACK = 21
         private const val FRAME_FLAG_KEYFRAME = 1
+        private const val FRAME_FLAG_ACK_REQUESTED = 2
         private const val KEYFRAME_REQUEST_FLAG_FORCE = 1
 
         /**
