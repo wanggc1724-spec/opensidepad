@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -37,6 +41,7 @@ jobs:
           python WindowsHost/tests/e2e.py build/Release/headless.exe
 
       - name: Install the virtual display driver
+        timeout-minutes: 3
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip -OutFile nefcon.zip
@@ -47,6 +52,12 @@ jobs:
           $inf = (Get-ChildItem vdd -Recurse -Filter *.inf)[0].FullName
           New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
           Get-ChildItem vdd -Recurse -Filter vdd_settings.xml | Copy-Item -Destination C:\VirtualDisplayDriver
+          # Nobody is here to answer Windows' question whether to trust the driver's publisher.
+          $signature = Get-AuthenticodeSignature (Get-ChildItem vdd -Recurse -Filter *.cat)[0].FullName
+          "::notice::driver signature $($signature.Status) by $($signature.SignerCertificate.Subject)"
+          if ($signature.Status -ne 'Valid') { exit 1 }
+          $store = Get-Item Cert:\LocalMachine\TrustedPublisher
+          $store.Open('ReadWrite'); $store.Add($signature.SignerCertificate); $store.Close()
           $display = '4D36E968-E325-11CE-BFC1-08002BE10318'
           $output = & {
             Get-ChildItem vdd -Recurse | ForEach-Object Name
