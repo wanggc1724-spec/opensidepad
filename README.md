@@ -7,6 +7,8 @@
 
 OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) 的开源项目 [SideScreen](https://github.com/tranvuongquocdat/SideScreen) 1.3.0 修改（2026 年 12 月起），与原作者及其付费版 SideScreen Pro 没有关联。
 
+源码地址：[GitHub](https://github.com/wanggc1724-spec/opensidepad) · [Gitee](https://gitee.com/william-occam/opensidepad)
+
 ## 功能
 
 - **扩展屏**：平板是一块独立的屏幕，不是镜像，支持 HiDPI 和触控
