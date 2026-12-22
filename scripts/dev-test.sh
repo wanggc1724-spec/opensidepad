@@ -4,10 +4,10 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 VERSION=$(cat "$ROOT_DIR/VERSION" | tr -d '[:space:]')
-APP_DIR="$ROOT_DIR/SideScreen.app"
+APP_DIR="$ROOT_DIR/OpenSidePad.app"
 
 echo "======================================="
-echo "  Side Screen - Dev Test (v$VERSION)"
+echo "  OpenSidePad - Dev Test (v$VERSION)"
 echo "======================================="
 echo ""
 
@@ -21,7 +21,7 @@ echo "  OK"
 echo "[2/5] Creating .app bundle..."
 mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
-cp .build/release/SideScreen "$APP_DIR/Contents/MacOS/"
+cp .build/release/SideScreen "$APP_DIR/Contents/MacOS/OpenSidePad"
 
 if [ -f "Resources/AppIcon.icns" ]; then
     cp Resources/AppIcon.icns "$APP_DIR/Contents/Resources/"
@@ -33,13 +33,13 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>SideScreen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sidescreen.app</string>
+    <string>com.opensidepad.app</string>
     <key>CFBundleName</key>
-    <string>Side Screen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleVersion</key>
     <string>$VERSION</string>
     <key>CFBundleShortVersionString</key>
@@ -53,7 +53,7 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>Side Screen needs screen recording access to capture your virtual display.</string>
+    <string>OpenSidePad needs screen recording access to capture your virtual display.</string>
 </dict>
 </plist>
 EOF
@@ -79,7 +79,7 @@ fi
 
 # 5. Run macOS app
 echo "[5/5] Starting macOS app..."
-pkill -f "SideScreen.app" 2>/dev/null || true
+pkill -f "OpenSidePad.app" 2>/dev/null || true
 sleep 0.5
 
 adb reverse tcp:8888 tcp:8888 2>/dev/null || true
@@ -89,12 +89,12 @@ echo ""
 echo "======================================="
 echo "  Ready to test!"
 echo "  App: $APP_DIR"
-echo "  Open Side Screen on your tablet"
+echo "  Open OpenSidePad on your tablet"
 echo "======================================="
 echo ""
 read -p "Test result? [y=OK / n=failed]: " RESULT
 
-pkill -f "SideScreen.app" 2>/dev/null || true
+pkill -f "OpenSidePad.app" 2>/dev/null || true
 
 if [ "$RESULT" = "y" ]; then
     echo ""

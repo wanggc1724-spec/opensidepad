@@ -12,8 +12,8 @@ echo "Building version $VERSION..."
 cd "$ROOT_DIR/MacHost"
 
 # Kill running instance
-echo "Stopping running Side Screen..."
-pkill -f SideScreen 2>/dev/null || true
+echo "Stopping running OpenSidePad..."
+pkill -x OpenSidePad 2>/dev/null || true
 sleep 0.5
 
 # Clean old build
@@ -30,7 +30,7 @@ cp "$BIN_DIR/SideScreen" .build/release-universal/SideScreen
 lipo -archs .build/release-universal/SideScreen
 
 # Create .app bundle
-APP_NAME="SideScreen"
+APP_NAME="OpenSidePad"
 APP_DIR="$ROOT_DIR/$APP_NAME.app"
 
 echo "Creating app bundle..."
@@ -39,7 +39,7 @@ mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
 
 # Copy universal binary
-cp .build/release-universal/SideScreen "$APP_DIR/Contents/MacOS/"
+cp .build/release-universal/SideScreen "$APP_DIR/Contents/MacOS/OpenSidePad"
 
 # Sparkle (auto-update) ships as a framework next to the binary
 mkdir -p "$APP_DIR/Contents/Frameworks"
@@ -60,15 +60,15 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>SideScreen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sidescreen.app</string>
+    <string>com.opensidepad.app</string>
     <key>CFBundleName</key>
-    <string>Side Screen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleDisplayName</key>
-    <string>Side Screen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleVersion</key>
     <string>$VERSION</string><!-- VERSION -->
     <key>CFBundleShortVersionString</key>
@@ -79,22 +79,16 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
     <string>13.0</string>
     <key>LSUIElement</key>
     <false/>
-    <key>SUFeedURL</key>
-    <string>https://github.com/tranvuongquocdat/SideScreen/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key>
-    <string>7bJdS/tTNvOEUEobUTrH7IxJsg/FBZcmSHyzY4ZU97I=</string>
-    <key>SUEnableAutomaticChecks</key>
-    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>Side Screen needs screen recording access to capture your virtual display and stream it to your Android device.</string>
+    <string>OpenSidePad needs screen recording access to capture your virtual display and stream it to your Android device.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Side Screen plays the sound of the apps on your tablet's display through the tablet.</string>
+    <string>OpenSidePad plays the sound of the apps on your tablet's display through the tablet.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Side Screen needs Local Network access so your Android tablet can connect to the Mac over WiFi for wireless mode. Without this, only USB-tethered connections work.</string>
+    <string>OpenSidePad needs Local Network access so your Android tablet can connect to the Mac over WiFi for wireless mode. Without this, only USB-tethered connections work.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_sidescreen._tcp</string>
@@ -129,8 +123,8 @@ echo "Creating DMG..."
 DMG_DIR=$(mktemp -d)
 cp -R "$APP_DIR" "$DMG_DIR/"
 ln -s /Applications "$DMG_DIR/Applications"
-DMG_PATH="$ROOT_DIR/SideScreen-${VERSION}-mac-universal.dmg"
-hdiutil create -volname "Side Screen" -srcfolder "$DMG_DIR" -ov -format UDZO "$DMG_PATH"
+DMG_PATH="$ROOT_DIR/OpenSidePad-${VERSION}-mac-universal.dmg"
+hdiutil create -volname "OpenSidePad" -srcfolder "$DMG_DIR" -ov -format UDZO "$DMG_PATH"
 if [ -n "${SIDESCREEN_SIGN_IDENTITY:-}" ]; then
     codesign --sign "$SIDESCREEN_SIGN_IDENTITY" --timestamp "$DMG_PATH"
     [ -n "${APPSTORE_API_KEY_P8:-}" ] && "$ROOT_DIR/scripts/notarize.sh" "$DMG_PATH"

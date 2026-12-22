@@ -114,7 +114,7 @@ final class ExtraDisplay {
                 height: size.height,
                 refreshRate: settings.refreshRate,
                 hiDPI: settings.hiDPI,
-                name: "SideScreen \(slot + 1)"
+                name: "OpenSidePad \(slot + 1)"
             )
             try? manager.disableMirrorMode()
             try await Task.sleep(nanoseconds: 500_000_000)

@@ -33,5 +33,5 @@ adb reverse tcp:8888 tcp:8888
 echo "✅ Port 8888 forwarded"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "Ready! Open 'Side Screen' on your Android device"
+echo "Ready! Open 'OpenSidePad' on your Android device"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -45,8 +45,8 @@ import java.net.Socket
 
 private fun mainDiag(msg: String) = DiagLog.log("MA", msg)
 
-private const val MAC_APP_URL = "https://sidescreen.dev"
-private const val REPORT_PROBLEM_URL = "https://github.com/tranvuongquocdat/SideScreen/issues/new/choose"
+private const val MAC_APP_URL = "https://gitee.com/william-occam/opensidepad"
+private const val REPORT_PROBLEM_URL = "https://gitee.com/william-occam/opensidepad/issues"
 
 class MainActivity : AppCompatActivity() {
     private lateinit var wirelessController: WirelessTabController
@@ -1051,7 +1051,7 @@ class MainActivity : AppCompatActivity() {
         if (!CodecCapabilities.hasHevcDecoder && streamClient?.codecNegotiated != true) {
             mainDiag("AVC-only device but Mac did not negotiate codec — Mac app too old")
             runOnUiThread {
-                updateStatus("This device has no HEVC decoder. Update the SideScreen Mac app to enable H.264 support.")
+                updateStatus("This device has no HEVC decoder. Update the OpenSidePad Mac app to enable H.264 support.")
             }
         }
     }
@@ -1415,7 +1415,7 @@ class MainActivity : AppCompatActivity() {
                                         "Code not accepted. Codes change after each use — " +
                                             "check the Mac for the current one."
                                     is StreamClient.PairingError.HostTooOld ->
-                                        "Update Side Screen on the Mac to use code pairing."
+                                        "Update OpenSidePad on the Mac to use code pairing."
                                 },
                             )
                         } catch (e: StreamClient.WirelessConnectError) {
@@ -1606,7 +1606,7 @@ class MainActivity : AppCompatActivity() {
                 val errorMessage =
                     when {
                         e.message?.contains("ECONNREFUSED") == true -> {
-                            "Mac server is not running.\n\nPlease start Side Screen.app on your Mac first."
+                            "Mac server is not running.\n\nPlease start OpenSidePad.app on your Mac first."
                         }
 
                         e.message?.contains("Network is unreachable") == true -> {
@@ -1620,7 +1620,7 @@ class MainActivity : AppCompatActivity() {
 
                         else -> {
                             "Connection failed: ${e.message}\n\n" +
-                                "Try:\n• Start Side Screen.app on Mac\n" +
+                                "Try:\n• Start OpenSidePad.app on Mac\n" +
                                 "• Check USB connection\n• Run: adb reverse tcp:$port tcp:$port"
                         }
                     }

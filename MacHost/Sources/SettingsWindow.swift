@@ -221,7 +221,7 @@ struct SettingsView: View {
                         .scaleEffect(headerHovered ? 1.05 : 1)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text("Side Screen")
+                            Text("OpenSidePad")
                                 .font(.system(size: 17, weight: .bold, design: .rounded))
                                 .fixedSize()
                             FreeBadge()
@@ -241,7 +241,7 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("About Side Screen")
+        .help("About OpenSidePad")
         .animation(.spring(response: 0.3), value: headerHovered)
         .onHover { headerHovered = $0 }
         .padding(.horizontal, 16)
@@ -545,7 +545,7 @@ struct SettingsView: View {
                             .fill(settings.clientConnected ? Color.green : Color.secondary.opacity(0.3))
                             .frame(width: 6, height: 6)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Side Screen")
+                            Text("OpenSidePad")
                                 .font(.system(size: 11, weight: .medium))
                             Text(settings.clientConnected
                                  ? "Streaming to a tablet"
@@ -557,7 +557,7 @@ struct SettingsView: View {
                         ConnectionModePicker(selection: settings.connectionMode) { settings.connectionMode = $0 }
                             .help("How the tablet connects: by cable, or over Wi‑Fi")
                         // Keeping a display for one particular tablet is part
-                        // of SideScreen Pro. Shown, not selectable.
+                        // of the original's Pro version. Shown, not selectable.
                         Picker("", selection: .constant("")) {
                             Text("Automatic").tag("")
                         }
@@ -566,7 +566,7 @@ struct SettingsView: View {
                         .controlSize(.small)
                         .frame(width: 124)
                         .disabled(true)
-                        .help("Any tablet may connect. Keeping a display for one particular tablet is part of SideScreen Pro.")
+                        .help("Any tablet may connect.")
                     }
                     .frame(minHeight: 22)
                     .padding(.vertical, 4)
@@ -1177,13 +1177,13 @@ struct SettingsView: View {
 
         FrostedGroupBox(title: "App", icon: "macwindow") {
             VStack(alignment: .leading, spacing: 12) {
-                appActionRow(title: "Restart Side Screen",
+                appActionRow(title: "Restart OpenSidePad",
                              detail: "Closes the app and opens it again.",
                              button: "Restart") {
                     restartApp()
                 }
                 Divider()
-                appActionRow(title: "Quit Side Screen",
+                appActionRow(title: "Quit OpenSidePad",
                              detail: "Stops streaming and closes the app (⌘Q).",
                              button: "Quit") {
                     NSApp.terminate(nil)
@@ -1201,7 +1201,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { }
             Button("Reset", role: .destructive) {
                 settings.resetToDefaults()
-                if let window = NSApp.windows.first(where: { $0.title == "Side Screen" }) {
+                if let window = NSApp.windows.first(where: { $0.title == "OpenSidePad" }) {
                     window.center()
                 }
             }
@@ -1252,24 +1252,6 @@ struct SettingsView: View {
 }
 
 // MARK: - Supporting Views
-
-/// The small "PRO" mark on a feature that belongs to SideScreen Pro.
-struct ProBadge: View {
-    var body: some View {
-        Text("PRO")
-            .font(.system(size: 9, weight: .heavy, design: .rounded))
-            .foregroundColor(.white)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.38, blue: 1.0), .accentColor],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
-            .fixedSize()
-            .help("Part of SideScreen Pro")
-    }
-}
 
 /// The small "FREE" mark next to the app name.
 struct FreeBadge: View {
@@ -1429,7 +1411,7 @@ struct AboutContent: View {
                         .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text("Side Screen")
+                            Text("OpenSidePad")
                                 .font(.system(size: 17, weight: .bold, design: .rounded))
                             FreeBadge()
                         }
@@ -1438,14 +1420,6 @@ struct AboutContent: View {
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    Button("Check for Updates…") {
-                        AppUpdater.shared.checkForUpdates(nil)
-                    }
-                    .controlSize(.small)
-                    .disabled(!updater.canCheckForUpdates)
-                    .help(updater.canCheckForUpdates
-                          ? "Look for a newer version now. Side Screen also checks once a day."
-                          : "Update checks are only available in the released build.")
                 }
 
                 Divider()
@@ -1457,71 +1431,21 @@ struct AboutContent: View {
             }
             .frostedCard()
 
-            // SideScreen Pro: what it adds, and the way to its page.
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("SideScreen Pro")
-                            .font(.system(size: 12, weight: .semibold))
-                        ProBadge()
-                    }
-                    Text("Two or three tablets at once, each as its own display, and the Mac's sound on the tablet.")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Link(destination: AppInfo.pro) {
-                    Text("Upgrade to Pro")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background { Capsule().fill(Color.accentColor) }
-                }
-                .buttonStyle(.plain)
-                .help("Opens the SideScreen Pro page")
-            }
-            .frostedCard()
-
             FrostedGroupBox(title: "Links", icon: "link") {
                 VStack(spacing: 10) {
-                    linkRow("Website", "sidescreen.dev", AppInfo.website)
-                    Divider()
-                    linkRow("GitHub", "Source code", AppInfo.github)
+                    linkRow("Gitee", "Source code", AppInfo.repository)
                     Divider()
                     linkRow("What's New", "Release notes", AppInfo.changelog)
                     Divider()
                     linkRow("Report a Problem", "Open an issue", AppInfo.reportProblem)
+                    Divider()
+                    linkRow("Based on", "SideScreen by Tran Vuong Quoc Dat", AppInfo.original)
                 }
             }
 
-            HStack(spacing: 12) {
-                Text("If you find Side Screen useful, support the developer — it keeps me motivated to build more useful things.")
-                    .font(.system(size: 12))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Link(destination: AppInfo.donate) {
-                    HStack(spacing: 4) {
-                        Text("Support")
-                        Image(systemName: "heart.fill")
-                            .foregroundColor(.red)
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background { Capsule().fill(.ultraThinMaterial) }
-                    .overlay { Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }
-                }
-                .buttonStyle(.plain)
-            }
-            .frostedCard()
-
-            HStack(spacing: 4) {
+            HStack {
                 Spacer()
-                Text("Developed by Tran Vuong Quoc Dat with")
-                Image(systemName: "heart.fill")
-                    .foregroundColor(.red)
+                Text("Copyright © Tran Vuong Quoc Dat and OpenSidePad contributors. GPL-3.0, no warranty.")
                 Spacer()
             }
             .font(.system(size: 11))
@@ -1999,7 +1923,7 @@ class SettingsWindowController: NSWindowController, NSWindowDelegate {
             defer: false
         )
 
-        window.title = "Side Screen"
+        window.title = "OpenSidePad"
         window.titlebarAppearsTransparent = true
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = true
@@ -2124,7 +2048,7 @@ struct WirelessSection: View {
                     } else {
                         Text("Generating QR…").foregroundColor(.secondary)
                     }
-                    Text("Scan this QR from Side Screen Android (Wireless tab)")
+                    Text("Scan this QR from OpenSidePad Android (Wireless tab)")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)

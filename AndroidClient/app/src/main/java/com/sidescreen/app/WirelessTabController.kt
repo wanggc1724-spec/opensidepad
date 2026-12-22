@@ -174,7 +174,7 @@ class WirelessTabController(
                     if (cached != null) {
                         "No response from ${cached.macName} at ${cached.addressLabel}.\n\n" +
                             "The Mac may have switched WiFi networks, changed its port, or is not " +
-                            "running. Open SideScreen on the Mac and scan the new QR to re-pair.\n\n" +
+                            "running. Open OpenSidePad on the Mac and scan the new QR to re-pair.\n\n" +
                             "Using a VPN such as Tailscale? Tap \"Enter code instead\" and type the " +
                             "Mac's VPN address."
                     } else {

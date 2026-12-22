@@ -398,7 +398,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: "Side Screen")
+            button.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: "OpenSidePad")
         }
 
         // Items are rebuilt on every open (menuNeedsUpdate) so the menu always
@@ -772,7 +772,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             height: size.height,
             refreshRate: settings.refreshRate,
             hiDPI: settings.hiDPI,
-            name: "SideScreen"
+            name: "OpenSidePad"
         )
 
         // Disable mirror mode (may fail if already in extend mode)
@@ -1468,6 +1468,6 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Side Screen", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit OpenSidePad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 }

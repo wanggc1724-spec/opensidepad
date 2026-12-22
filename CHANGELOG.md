@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-23
+
+First version of OpenSidePad, based on SideScreen 1.3.0 by Tran Vuong Quoc Dat. Entries below are SideScreen's.
+
+- Sound of an app plays on the tablet while its window is on the tablet's display (macOS 14.2+).
+- Up to three tablets at once, each with its own display, over USB or Wi-Fi.
+- On a slow link the Mac skips frames instead of queueing them.
+- A paired tablet can reconnect over Wi-Fi without the camera permission.
+- New name and icon. Links to SideScreen's website, paid version and update feed are gone.
+
 ## [Unreleased]
 
 ### Changed

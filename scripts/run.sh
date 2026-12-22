@@ -4,16 +4,16 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-echo "🚀 Starting Side Screen..."
+echo "🚀 Starting OpenSidePad..."
 
 # Kill any existing instance
-pkill -f SideScreen 2>/dev/null || true
+pkill -x OpenSidePad 2>/dev/null || true
 sleep 0.3
 
 # Check if app bundle exists
-if [ -d "$ROOT_DIR/SideScreen.app" ]; then
-    echo "  Opening SideScreen.app..."
-    open "$ROOT_DIR/SideScreen.app"
+if [ -d "$ROOT_DIR/OpenSidePad.app" ]; then
+    echo "  Opening OpenSidePad.app..."
+    open "$ROOT_DIR/OpenSidePad.app"
 elif [ -f "$ROOT_DIR/MacHost/.build/release/SideScreen" ]; then
     echo "  Running release binary..."
     "$ROOT_DIR/MacHost/.build/release/SideScreen" &
@@ -24,8 +24,8 @@ else
     echo "❌ No build found. Building now..."
     "$SCRIPT_DIR/build_mac.sh"
     echo ""
-    echo "  Opening SideScreen.app..."
-    open "$ROOT_DIR/SideScreen.app"
+    echo "  Opening OpenSidePad.app..."
+    open "$ROOT_DIR/OpenSidePad.app"
 fi
 
 echo ""
@@ -42,5 +42,5 @@ fi
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "Open 'Side Screen' on Android and tap Connect"
+echo "Open 'OpenSidePad' on Android and tap Connect"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

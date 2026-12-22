@@ -43,11 +43,9 @@ enum AppInfo {
     static let version: String =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
 
-    static let website = URL(string: "https://sidescreen.dev")!
-    static let donate = URL(string: "https://sidescreen.dev/donate.html")!
-    /// The SideScreen Pro page ("Upgrade to Pro" in About).
-    static let pro = URL(string: "https://sidescreen.dev/pro.html")!
-    static let github = URL(string: "https://github.com/tranvuongquocdat/SideScreen")!
-    static let changelog = URL(string: "https://github.com/tranvuongquocdat/SideScreen/blob/main/CHANGELOG.md")!
-    static let reportProblem = URL(string: "https://github.com/tranvuongquocdat/SideScreen/issues/new/choose")!
+    static let repository = URL(string: "https://gitee.com/william-occam/opensidepad")!
+    static let changelog = URL(string: "https://gitee.com/william-occam/opensidepad/blob/main/CHANGELOG.md")!
+    static let reportProblem = URL(string: "https://gitee.com/william-occam/opensidepad/issues")!
+    /// The project this one is built on, by Tran Vuong Quoc Dat.
+    static let original = URL(string: "https://github.com/tranvuongquocdat/SideScreen")!
 }

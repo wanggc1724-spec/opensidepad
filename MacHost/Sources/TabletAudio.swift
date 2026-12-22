@@ -158,7 +158,7 @@ final class TabletAudio {
         try Self.check(AudioHardwareCreateProcessTap(description, &tapID))
 
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "SideScreen tablet audio",
+            kAudioAggregateDeviceNameKey: "OpenSidePad tablet audio",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString]],

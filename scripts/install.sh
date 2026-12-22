@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "🚀 Installing Side Screen..."
+echo "🚀 Installing OpenSidePad..."
 echo ""
 
 # Set JAVA_HOME for Android Studio's bundled JDK
@@ -38,14 +38,14 @@ echo "  ✓ macOS app built"
 
 # Create macOS .app bundle
 echo "📦 Creating macOS .app bundle..."
-APP_NAME="SideScreen.app"
+APP_NAME="OpenSidePad.app"
 APP_DIR="$APP_NAME/Contents"
 rm -rf "$APP_NAME"
 mkdir -p "$APP_DIR/MacOS"
 mkdir -p "$APP_DIR/Resources"
 
 # Copy executable
-cp MacHost/.build/release/SideScreen "$APP_DIR/MacOS/SideScreen"
+cp MacHost/.build/release/SideScreen "$APP_DIR/MacOS/OpenSidePad"
 
 # Create Info.plist
 cat > "$APP_DIR/Info.plist" << 'PLIST'
@@ -54,17 +54,17 @@ cat > "$APP_DIR/Info.plist" << 'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Side Screen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleDisplayName</key>
-    <string>Side Screen</string>
+    <string>OpenSidePad</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sidescreen.app</string>
+    <string>com.opensidepad.app</string>
     <key>CFBundleVersion</key>
     <string>1.0</string>
     <key>CFBundleShortVersionString</key>
     <string>1.0</string>
     <key>CFBundleExecutable</key>
-    <string>SideScreen</string>
+    <string>OpenSidePad</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>LSMinimumSystemVersion</key>
@@ -116,9 +116,9 @@ echo "✅ Installation complete!"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "To start streaming:"
-echo "  1. Start Mac app: open SideScreen.app"
+echo "  1. Start Mac app: open OpenSidePad.app"
 echo "     (or run: MacHost/.build/release/SideScreen)"
-echo "  2. Open 'Side Screen' app on Android"
+echo "  2. Open 'OpenSidePad' app on Android"
 echo "  3. Tap Connect"
 echo ""
 echo "💡 Troubleshooting:"

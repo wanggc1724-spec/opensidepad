@@ -1,6 +1,6 @@
-# Contributing to Side Screen
+# Contributing to OpenSidePad
 
-Thank you for your interest in contributing to Side Screen! This document provides guidelines and information for contributors.
+Thank you for your interest in contributing to OpenSidePad! This document provides guidelines and information for contributors.
 
 ## Table of Contents
 
@@ -72,8 +72,8 @@ The simplest way to help - star the repo to help others discover it!
 
 ```bash
 # Clone the repository
-git clone https://github.com/tranvuongquocdat/SideScreen.git
-cd SideScreen
+git clone https://gitee.com/william-occam/opensidepad.git
+cd opensidepad
 
 # Build macOS app
 cd MacHost
@@ -87,14 +87,13 @@ cd ../AndroidClient
 ### Project Structure
 
 ```
-SideScreen/
+opensidepad/
 ├── MacHost/                 # macOS Swift application
 │   └── Sources/             # Swift source files
 ├── AndroidClient/           # Android Kotlin application
 │   └── app/src/main/        # Kotlin source files
 ├── scripts/                 # Build and install scripts
-├── resources/               # Assets (logos, screenshots)
-└── website/                 # Landing page
+└── resources/               # App icon
 ```
 
 ---
@@ -185,7 +184,7 @@ Closes #42
 
 ### License of Contributions
 
-Side Screen is licensed under the GPL-3.0. By opening a pull request you agree that your contribution is provided under the [MIT License](LICENSE-MIT), so that it can be used in Side Screen and in SideScreen Pro.
+OpenSidePad is licensed under the GPL-3.0. By opening a pull request you agree that your contribution is provided under the same license.
 
 ### Review Process
 
@@ -222,7 +221,7 @@ Include:
 ## Questions?
 
 If you have questions about contributing, feel free to:
-- Open a discussion on GitHub
+- Open an issue on Gitee
 - Ask in an issue with the `question` label
 
-Thank you for contributing to Side Screen!
+Thank you for contributing to OpenSidePad!

@@ -1,287 +1,55 @@
-<a id="readme-top"></a>
-
 <div align="center">
-
-<img src="resources/logo/sidescreen-icon.png" alt="Side Screen" width="128"/>
-
-<h1>Side Screen</h1>
-
-<p><em>Turn your Android tablet into a second display for macOS — USB-C or wireless over WiFi</em></p>
-
-<p>
-  <img src="https://img.shields.io/github/v/release/tranvuongquocdat/SideScreen?style=for-the-badge&label=version&color=blue" alt="Version">
-  <a href="https://github.com/tranvuongquocdat/SideScreen/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/tranvuongquocdat/SideScreen?style=for-the-badge&color=34C759" alt="License">
-  </a>
-  <a href="https://github.com/tranvuongquocdat/SideScreen/stargazers">
-    <img src="https://img.shields.io/github/stars/tranvuongquocdat/SideScreen?style=for-the-badge&color=FF9500" alt="Stars">
-  </a>
-  <a href="https://github.com/tranvuongquocdat/SideScreen/releases">
-    <img src="https://img.shields.io/github/downloads/tranvuongquocdat/SideScreen/total?style=for-the-badge&color=8E44AD&label=downloads" alt="Downloads">
-  </a>
-</p>
-
-![Swift](https://img.shields.io/badge/Swift-FA7343?style=for-the-badge&logo=swift&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![macOS](https://img.shields.io/badge/macOS_13+-000000?style=for-the-badge&logo=apple&logoColor=white)
-![Android](https://img.shields.io/badge/Android_8+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![Universal Binary](https://img.shields.io/badge/Universal_Binary-Apple_Silicon_+_Intel-000000?style=for-the-badge&logo=apple&logoColor=white)
-
+<img src="resources/icon.png" alt="OpenSidePad" width="112"/>
+<h1>OpenSidePad</h1>
+<p>把 Android 平板变成 Mac 的扩展屏，支持 USB 和 Wi-Fi<br/>
+<em>Use Android tablets as extra displays for your Mac, over USB or Wi-Fi</em></p>
 </div>
 
----
+OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) 的开源项目 [SideScreen](https://github.com/tranvuongquocdat/SideScreen) 1.3.0 修改（2026 年 12 月起），与原作者及其付费版 SideScreen Pro 没有关联。
 
-<div align="center">
-  <img src="resources/screenshots/hero_screenshot.jpeg" alt="Side Screen — Mac + Android tablet as second display" width="800"/>
-</div>
+## 功能
 
----
+- **扩展屏**：平板是一块独立的屏幕，不是镜像，支持 HiDPI 和触控
+- **声音跟着窗口走**：窗口拖到平板上，这个应用的声音就从平板出来；Mac 上的其他应用不受影响
+- **多台平板**：最多 3 台同时使用，每台各有一块屏幕，USB 和 Wi-Fi 可以混用
+- **弱网跳帧**：网络堵塞时跳过旧画面，减少延迟累积
 
-## About
+## 系统要求
 
-Side Screen brings true second-display functionality to your Android tablet — over USB-C cable for the lowest latency, or wirelessly over WiFi after a one-time QR pair. Something macOS doesn't natively support either way.
-
-While Apple's Sidecar only works with iPads, millions of Android tablets sit unused as potential workstations. Side Screen bridges that gap with hardware-accelerated H.265 streaming, sub-16ms pipeline latency on USB, and full touch input — making your tablet feel like a real monitor, not a laggy mirror.
-
-Built entirely open-source, Side Screen is designed to be fast, lightweight, and seamlessly integrated.
-
-For full details, features, and documentation, please visit **[sidescreen.dev](https://sidescreen.dev)**
-
-<p align="right"><a href="#readme-top">↑ Back to top</a></p>
-
----
-
-## Features
-
-### USB-C or Wireless
-
-Two ways to connect, same picture quality. **USB-C** plugs in the cable for the lowest possible latency — adb-reverse port forwarding is set up automatically. **Wireless** lets you scan a QR code from the Mac once and the tablet auto-reconnects on every future launch over WiFi (5 GHz strongly recommended). The auth token is generated locally and stays on your Mac; reset it any time to revoke access.
-
-### Virtual Display
-
-Create a true virtual display on your Mac. Drag windows to your tablet like a real monitor — not mirroring, but extending.
-
-<div align="center">
-  <img src="resources/screenshots/feature_virtual_display.png" alt="Virtual Display in macOS Display Preferences" width="600"/>
-</div>
-
-### Ultra-Low Latency
-
-Hardware-accelerated H.265 encoding on Mac and decoding on Android. Async pipeline architecture delivers frames in under 30ms.
-
-<div align="center">
-  <img src="resources/screenshots/android_performance.png" alt="Low Latency Streaming with Stats Overlay" width="700"/>
-</div>
-
-### Touch Support
-
-Use your tablet's touchscreen to interact with macOS. Touch prediction compensates for network latency, making taps and drags feel natural.
-
-### HiDPI (Retina) Support
-
-Enable HiDPI mode to render at 2× resolution internally — text and icons are sharp at any logical resolution, just like a MacBook Retina display. Perfect for users with 2K/4K tablets who want a readable workspace without sacrificing sharpness.
-
-### Gaming Mode
-
-Enable Gaming Boost for optimized settings: 1 Gbps bitrate, ultra-low latency encoding, 120 FPS.
-
-### Customizable
-
-Configure resolution (up to 4K/8K), frame rate (30–120 FPS), bitrate (20–5000 Mbps), and quality presets from the Mac app.
-
-<div align="center">
-  <img src="resources/screenshots/mac_settings_1.png" alt="macOS Settings — Display & FPS" height="500"/>
-  &nbsp;&nbsp;
-  <img src="resources/screenshots/mac_settings_2.png" alt="macOS Settings — Streaming & Status" height="500"/>
-  &nbsp;&nbsp;
-  <img src="resources/screenshots/android_settings.png" alt="Android — Connection Screen" height="500"/>
-</div>
-
-### Headless / portable Mac (new in 0.11.0)
-
-Run a Mac with no display of its own — a Mac Studio or Mini on the go, or a laptop in clamshell — using the tablet as its only screen. Enable Launch at Login and Auto-start streaming, and the Mac boots straight into serving the tablet, with nothing to press on the Mac.
-
-<p align="right"><a href="#readme-top">↑ Back to top</a></p>
-
----
-
-## Requirements
-
-| | macOS Host | Android Client |
+| | Mac | Android |
 |---|---|---|
-| **OS** | macOS 13 (Ventura)+ | Android 8.0 (API 26)+ |
-| **Hardware** | Apple Silicon or Intel | H.265 hardware decoder |
-| **USB mode** | USB-C port + `adb` (`brew install android-platform-tools`) | USB-C cable + USB Debugging enabled |
-| **Wireless mode** | Same WiFi network as the tablet (5 GHz recommended) | Camera (for QR scan) + Google Play Services (for ML Kit barcode) |
+| 系统 | macOS 13 以上；声音功能需要 14.2 以上 | Android 8.0 以上 |
+| USB | 需要 `adb`：`brew install --cask android-platform-tools` | 打开 USB 调试 |
+| Wi-Fi | 和平板在同一网络，建议 5 GHz | 扫码需要相机权限，也可以输入配对码 |
 
----
+## 编译
 
-## Installation
-
-- **Android**: [Get it on Google Play](https://play.google.com/store/apps/details?id=com.sidescreen.app) — updates install automatically.
-- **macOS**: Download the `.dmg` from [**GitHub Releases**](https://github.com/tranvuongquocdat/SideScreen/releases), open it, drag Side Screen to Applications. The app is signed and notarized by Apple, and checks for updates on its own. Port forwarding over USB is handled automatically by the Mac app.
-
-> **⚠️ ADB Required**
-> The Mac app needs `adb` to communicate with your Android device. If the app doesn't show "Running" after launch, you likely need to install ADB:
->
-> 1. Install Homebrew (if you don't have it):
->    ```bash
->    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
->    ```
-> 2. Install ADB:
->    ```bash
->    brew install --cask android-platform-tools
->    ```
-
-<details>
-<summary><strong>Build from source (for developers)</strong></summary>
+目前没有现成的安装包，需要自己编译。
 
 ```bash
-git clone https://github.com/tranvuongquocdat/SideScreen.git
-cd SideScreen
+git clone https://gitee.com/william-occam/opensidepad.git
+cd opensidepad
 
-# macOS
-cd MacHost && swift build -c release
+# Mac：在项目目录生成 OpenSidePad.app 和 dmg
+scripts/build_mac.sh
 
-# Android
+# Android：生成 app/build/outputs/apk/debug/app-debug.apk
 cd AndroidClient && ./gradlew assembleDebug
 ```
-</details>
 
----
+## 使用
 
-## Usage
+1. 打开 Mac 上的 OpenSidePad，按提示授予**录屏**权限；需要触控的话，再授予**辅助功能**权限。
+2. **USB**：连接数据线，在平板上打开 OpenSidePad，选 USB，点 Connect。
+3. **Wi-Fi**：在 Mac 的 Connection 页选 Wireless，用平板扫码或输入配对码。以后点 Reconnect 即可。
+4. **多台平板**：在 Display 页设置 Number of displays。走 Wi-Fi 的副屏，在 Connection 页的 Pair for 里选对应的屏幕再扫码。
 
-### USB mode (default — lowest latency)
+## 已知限制
 
-1. Connect tablet to Mac via **USB-C**
-2. Launch **Side Screen** on Mac (runs in menu bar — port forwarding is set up automatically)
-3. Open **Side Screen** on tablet → keep on the **USB** tab → tap **Connect**
-4. Done — drag windows to your new display
+- 声音按应用切换，不是按窗口：同一个应用在两边都有窗口时，跟着最大的窗口走。
+- 多台平板共用一套分辨率和画质设置。
+- 同时连接 3 台，以及 2 台同时走 Wi-Fi，还没有在真机上测试过。
 
-### Wireless mode (new in 0.8.0 — no cable)
+## 许可证
 
-1. Launch **Side Screen** on Mac → toggle to the **Wireless** tab → a QR code appears
-2. Open **Side Screen** on tablet → switch to the **Wireless** tab → tap **Scan QR Code** → grant camera permission → aim at the QR on the Mac
-3. The tablet remembers the Mac. Subsequent launches auto-reconnect — no rescan.
-
-Wireless mode requires both devices to be on the same WiFi network. **5 GHz is strongly recommended** — 2.4 GHz can introduce noticeable jitter on dynamic content. If you need to revoke access, click **Reset Token (forget all)** on the Mac and re-pair each tablet.
-
-USB mode remains the lowest-latency option for drawing or fast-paced gaming. Wireless adds 10–50 ms depending on WiFi quality.
-
-### Headless mode (new in 0.11.0 — no Mac interaction)
-
-In Settings → Startup, turn on **Launch at Login** and **Auto-start streaming on launch**, then pick the **Startup mode** (USB or Wireless). On your next login the server starts automatically — just open Side Screen on the tablet and tap Connect (USB) or Reconnect (Wireless).
-
-First-time setup still needs a screen once to grant Screen Recording permission; after that the Mac runs fully headless. For wireless headless use, give the Mac a static IP or DHCP reservation, and consider enabling macOS Screen Sharing as a fallback way in.
-
----
-
-## Configuration
-
-| Setting | Options | Default |
-|---------|---------|---------|
-| Resolution | 720p to 8K, 30+ presets + custom | 1920x1200 |
-| Frame Rate | 30, 60, 90, 120 FPS | 120 |
-| Bitrate | 20–5000 Mbps | 1000 Mbps |
-| Quality | Ultra Low, Low, Medium, High | Ultra Low |
-| HiDPI (Retina) | On/Off | Off |
-| Gaming Boost | On/Off (1 Gbps, 120 Hz) | Off |
-| Touch Input | On/Off | On |
-
----
-
-## Troubleshooting
-
-<details>
-<summary><strong>"SideScreen is damaged" on macOS</strong></summary>
-
-Versions before 1.1.0 were not notarized. Update to the latest release from [GitHub Releases](https://github.com/tranvuongquocdat/SideScreen/releases), which opens without any workaround. If you must keep an old version, run `sudo xattr -cr /Applications/SideScreen.app` once.
-</details>
-
-<details>
-<summary><strong>"Connection refused" on Android</strong></summary>
-
-The Mac app sets up `adb reverse` automatically when streaming starts. If it still fails, make sure `adb` is installed (via Android SDK or Homebrew: `brew install android-platform-tools`) and your device has USB debugging enabled.
-</details>
-
-<details>
-<summary><strong>High latency or stuttering</strong></summary>
-
-- Lower resolution or frame rate
-- Ensure H.265 hardware codec support on your device
-- For USB mode, use a high-quality USB-C cable (not charge-only)
-- For wireless mode, ensure both devices are on **5 GHz WiFi**, not 2.4 GHz; reduce refresh rate to 60 Hz if jitter persists
-</details>
-
-<details>
-<summary><strong>Wireless: "Couldn't reach Mac" / connection times out</strong></summary>
-
-- Both devices must be on the same WiFi network (and same subnet — some mesh routers isolate "guest" devices)
-- Click **Start** on the Mac before scanning the QR — the listener only binds when the server is running
-- If the Mac changes WiFi or its LAN IP, scan a fresh QR (the cached one points to the old address)
-- macOS may prompt for **Local Network** permission on first wireless toggle — grant it; without it, LAN inbound is silently dropped
-</details>
-
-<details>
-<summary><strong>Wireless: "Re-pair required" after restart / reinstall</strong></summary>
-
-The Mac's auth token resets when you click **Reset Token (forget all)** or reinstall the app. Tap **Scan QR Code** on the Android client and scan the new QR shown on the Mac.
-</details>
-
-<details>
-<summary><strong>Tablet goes black whenever an app is fullscreen on the Mac</strong></summary>
-
-This is macOS, not the stream: with **"Displays have separate Spaces"** turned off, macOS blanks every other display — including the virtual one the tablet shows — as soon as any app enters fullscreen. Turn it on in **System Settings → Desktop & Dock → Mission Control → Displays have separate Spaces**, then log out and back in. The Mac app shows a warning in its Status panel when this setting is off.
-</details>
-
-<details>
-<summary><strong>Virtual display not appearing</strong></summary>
-
-Grant Screen Recording permission: **System Preferences → Privacy & Security → Screen Recording → Enable Side Screen**
-</details>
-
----
-
-## Contributing
-
-Contributions are welcome!
-
-- ⭐ **Star** this repo to help others discover it
-- 🐛 **Report bugs** via [Issues](https://github.com/tranvuongquocdat/SideScreen/issues)
-- 💡 **Suggest features** via [Issues](https://github.com/tranvuongquocdat/SideScreen/issues)
-- 🔧 **Submit PRs** — see [CONTRIBUTING.md](CONTRIBUTING.md)
-
----
-
-## Support
-
-If Side Screen is useful to you, consider supporting development:
-
-<div align="center">
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/tranvuongqk)
-[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/tranvuongquocdat)
-[![VietQR](https://img.shields.io/badge/Vietnam-VietQR-DA251D?style=for-the-badge&logoColor=white)](https://sidescreen.dev/donate.html)
-
-</div>
-
-🇻🇳 Vietnamese users — scan VietQR for a local bank transfer (no international fees) at [sidescreen.dev/donate](https://sidescreen.dev/donate.html).
-
----
-
-## License
-
-[GNU General Public License v3.0](LICENSE). Side Screen is free to use, change and share. If you distribute it or something built on it, that has to be under the same license, with its source code.
-
-Versions up to and including 1.3.0 were released under the [MIT License](LICENSE-MIT), which keeps applying to those versions.
-
----
-
-<div align="center">
-
-Made with ❤️ by **Tran Vuong Quoc Dat**
-
-[Report Bug](https://github.com/tranvuongquocdat/SideScreen/issues) · [Request Feature](https://github.com/tranvuongquocdat/SideScreen/issues) · [Discussions](https://github.com/tranvuongquocdat/SideScreen/discussions)
-
-</div>
+[GPL-3.0](LICENSE)。可以自由使用、修改和分发；分发修改版时，也要以同样的许可证公开源码。SideScreen 1.3.0 及更早版本的代码原以 [MIT](LICENSE-MIT) 发布，其版权声明予以保留。
