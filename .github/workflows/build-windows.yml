@@ -2,7 +2,8 @@ name: Build Windows
 
 on:
   push:
-    branches: [main, feature/ipad-windows]
+    branches: [main]
+    tags: ['v*-beta*']
   pull_request:
     branches: [main]
 
@@ -79,3 +80,28 @@ jobs:
           path: |
             build/Release/OpenSidePad.exe
             e2e.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          file="OpenSidePad-${TAG#v}-windows-x64.exe"
+          mv "$(find . -name OpenSidePad.exe)" "$file"
+          sha256sum "$file" > SHA256SUMS-windows
+          printf '%s\n' \
+            'Windows 主机测试版：把 Android 平板或 iPad 变成 Windows 电脑的扩展屏，支持触控，暂时没有声音，一次连一台。' '' \
+            '- 要当真正的扩展屏，先安装 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest)。' \
+            '- 程序没有代码签名，SmartScreen 提示时点“更多信息 → 仍要运行”。' \
+            '- 只在没有显卡的虚拟机里测试过，显卡硬件编码还没有验证。' '' \
+            'iPad 版需要用 Xcode 安装，步骤见 [README](https://github.com/wanggc1724-spec/opensidepad#ipad测试版)。Mac 和 Android 请继续用 [1.4.1](https://github.com/wanggc1724-spec/opensidepad/releases/tag/v1.4.1)。' > notes.md
+          gh release create "$TAG" "$file" SHA256SUMS-windows --repo "$GITHUB_REPOSITORY" --prerelease --title "OpenSidePad ${TAG#v}" --notes-file notes.md

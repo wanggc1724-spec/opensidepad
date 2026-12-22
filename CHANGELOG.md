@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0-beta.1] - 2026-12-23
+
+The Mac and Android apps are unchanged since 1.4.1.
+
+- New: Windows host. Sends a virtual display to an Android tablet or iPad, with touch. No sound yet, one tablet at a time.
+- New: iPad client, over Wi-Fi, with touch and sound. Install it with Xcode.
+
 ## [1.4.1] - 2026-12-23
 
 - Fixed: no sound on the tablet after reconnecting while an app was in its own full screen mode.

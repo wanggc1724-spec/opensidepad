@@ -1,8 +1,8 @@
 <div align="center">
 <img src="resources/icon.png" alt="OpenSidePad" width="112"/>
 <h1>OpenSidePad</h1>
-<p>把 Android 平板变成 Mac 的扩展屏，支持 USB 和 Wi-Fi<br/>
-<em>Use Android tablets as extra displays for your Mac, over USB or Wi-Fi</em></p>
+<p>把 Android 平板或 iPad 变成 Mac、Windows 电脑的扩展屏<br/>
+<em>Use Android tablets and iPads as extra displays for your Mac or Windows PC</em></p>
 </div>
 
 OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) 的开源项目 [SideScreen](https://github.com/tranvuongquocdat/SideScreen) 1.3.0 修改（2026 年 12 月起），与原作者及其付费版 SideScreen Pro 没有关联。
@@ -15,6 +15,13 @@ OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) �
 - **声音跟着窗口走**：窗口拖到平板上，这个应用的声音就从平板出来；Mac 上的其他应用不受影响
 - **多台平板**：最多 3 台同时使用，每台各有一块屏幕，USB 和 Wi-Fi 可以混用
 - **弱网跳帧**：网络堵塞时跳过旧画面，减少延迟累积
+
+各平台目前支持的功能：
+
+| | Mac 主机 | Windows 主机（测试版） |
+|---|---|---|
+| Android 平板 | USB、Wi-Fi、触控、声音、最多 3 台 | USB、Wi-Fi、触控；没有声音，一次 1 台 |
+| iPad（测试版） | Wi-Fi、触控、声音 | Wi-Fi、触控；没有声音，一次 1 台 |
 
 ## 系统要求
 
@@ -33,6 +40,25 @@ OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) �
 
 Mac 版没有经过 Apple 公证，第一次打开会被系统拦下。先点“完成”，再到“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。
 
+### Windows（测试版）
+
+需要 Windows 10 2004 以上，64 位。
+
+1. 安装虚拟屏幕驱动 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest)（另一个开源项目，MIT 许可，有签名）。不装也能用，但只能把现有的屏幕镜像到平板。
+2. 下载 [OpenSidePad-1.5.0-beta.1-windows-x64.exe](https://github.com/wanggc1724-spec/opensidepad/releases/tag/v1.5.0-beta.1) 并运行，防火墙询问时允许“专用网络”。
+3. 在 Display to send 里选虚拟屏幕，再到 Windows 的“设置 → 系统 → 屏幕”调整它的位置和分辨率。
+4. 在平板上输入窗口里显示的地址、端口和配对码。Android 走 USB 的话，点 Connect Android over USB（需要 `adb`）。
+
+程序没有代码签名，第一次运行 SmartScreen 会提示，点“更多信息 → 仍要运行”。
+
+### iPad（测试版）
+
+需要 iPadOS 16 以上，只支持 Wi-Fi。苹果不允许直接下载安装，目前要用 Mac 上的 Xcode 自己装：
+
+1. 打开 `iPadClient/OpenSidePad.xcodeproj`，在 Signing & Capabilities 里选自己的 Team；提示标识符被占用时，改一下 Bundle Identifier。
+2. 用数据线连接 iPad，选中它，点运行。免费的 Apple 账号装的应用 7 天后要重新安装。
+3. 用 iPad 自带的“相机”扫 Mac 上的配对二维码，或在应用里输入配对码。
+
 ## 自己编译
 
 ```bash
@@ -44,6 +70,10 @@ scripts/build_mac.sh
 
 # Android：生成 app/build/outputs/apk/debug/app-debug.apk
 cd AndroidClient && ./gradlew assembleDebug
+
+# Windows：需要 Visual Studio 2022 和 CMake，生成 build/Release/OpenSidePad.exe
+cmake -S WindowsHost -B build -A x64
+cmake --build build --config Release
 ```
 
 ## 使用
@@ -56,6 +86,8 @@ cd AndroidClient && ./gradlew assembleDebug
 ## 已知限制
 
 - 声音按应用切换，不是按窗口：同一个应用在两边都有窗口时，跟着最大的窗口走。
+- iPad 版只在模拟器里测试过；Windows 版只在没有显卡的虚拟机里测试过，显卡硬件编码还没有验证。
+- Windows 版不能在以管理员身份运行的窗口里触控，这是 Windows 的限制。
 - 多台平板共用一套分辨率和画质设置。
 - 同时连接 3 台，以及 2 台同时走 Wi-Fi，还没有在真机上测试过。
 
