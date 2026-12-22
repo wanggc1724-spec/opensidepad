@@ -143,6 +143,7 @@ class StreamClient(
                 advertiseDecoderLimits() // Also before type 8, for the same reason
                 advertiseDesktopGeometrySupport() // Likewise
                 advertiseIdentity() // Likewise: the Mac picks this tablet's profile when type 8 lands
+                advertiseAudioSupport() // Likewise
                 advertiseFrameMetadataSupport()
                 isConnected = true
                 lastKeyframeReceivedNs = 0L
@@ -452,6 +453,7 @@ class StreamClient(
                 advertiseDecoderLimits() // Also before type 8, for the same reason
                 advertiseDesktopGeometrySupport() // Likewise
                 advertiseIdentity() // Likewise: the Mac picks this tablet's profile when type 8 lands
+                advertiseAudioSupport() // Likewise
                 advertiseFrameMetadataSupport()
                 isConnected = true
                 diagLog("Wireless connected to $connectedHost:$port")
@@ -480,6 +482,14 @@ class StreamClient(
             out.writeByte(MESSAGE_CLIENT_SUPPORTS_DESKTOP_GEOMETRY)
             out.flush()
             diagLog("Advertised desktop-geometry support")
+        }
+    }
+
+    private fun advertiseAudioSupport() {
+        outputStream?.let { out ->
+            out.writeByte(MESSAGE_CLIENT_SUPPORTS_AUDIO)
+            out.flush()
+            diagLog("Advertised audio support")
         }
     }
 
@@ -578,6 +588,7 @@ class StreamClient(
     private suspend fun receiveData() =
         withContext(Dispatchers.IO) {
             val input = inputStream ?: return@withContext
+            val audioPlayer = AudioPlayer()
 
             try {
                 while (isConnected) {
@@ -619,6 +630,14 @@ class StreamClient(
                             onDesktopSize?.invoke(dw, dh)
                         }
 
+                        MESSAGE_AUDIO -> {
+                            val size = input.readInt()
+                            if (size <= 0 || size > MAX_AUDIO_SIZE) throw IOException("Invalid audio size: $size")
+                            val pcm = ByteArray(size)
+                            input.readFully(pcm)
+                            audioPlayer.play(pcm)
+                        }
+
                         MESSAGE_CODEC_SELECTED -> {
                             val codecId = input.readByte().toInt()
                             streamCodecIsHevc = codecId == 0
@@ -641,6 +660,7 @@ class StreamClient(
                     Log.e(TAG, "❌ Read error", e)
                 }
             } finally {
+                audioPlayer.release()
                 disconnect()
             }
         }
@@ -882,6 +902,9 @@ class StreamClient(
         private const val MESSAGE_DESKTOP_GEOMETRY = 13
         private const val MESSAGE_CLIENT_DECODER_LIMIT_TABLE = 14
         private const val MESSAGE_CLIENT_IDENTITY = 18 // 15–17 reserved
+        private const val MESSAGE_CLIENT_SUPPORTS_AUDIO = 19
+        private const val MESSAGE_AUDIO = 20
+        private const val MAX_AUDIO_SIZE = 1024 * 1024
         private const val FRAME_FLAG_KEYFRAME = 1
         private const val KEYFRAME_REQUEST_FLAG_FORCE = 1
 

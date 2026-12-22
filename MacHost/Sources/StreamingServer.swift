@@ -40,6 +40,12 @@ private enum WireMessage {
     /// BEFORE type 8, so the host knows which profile to apply before the
     /// display config goes out.
     static let clientIdentity: UInt8 = 18
+    /// Client→server, payload-free: "I can play audio messages." Sent BEFORE
+    /// type 8.
+    static let clientSupportsAudio: UInt8 = 19
+    /// Server→client, 4-byte size + PCM (48 kHz stereo, interleaved s16le). Sent ONLY to
+    /// clients that sent clientSupportsAudio.
+    static let audio: UInt8 = 20
 }
 
 private extension String {
@@ -266,6 +272,8 @@ class StreamingServer {
     private(set) var clientDecodeLimitTable: [Int: (width: Int, height: Int)]?
     /// Set when the client opts in via type 12. Gates desktopGeometry sends.
     private var clientSupportsDesktopGeometry = false
+    /// Set when the client opts in via type 19. Gates audio sends.
+    private(set) var clientSupportsAudio = false
     /// Type 18 identity of the connected client, if it sent one.
     private var clientIdentity: DeviceIdentity?
     /// Name from the wireless auth handshake (nil over USB).
@@ -383,6 +391,7 @@ class StreamingServer {
         clientDecodeLimits = nil
         clientDecodeLimitTable = nil
         clientSupportsDesktopGeometry = false
+        clientSupportsAudio = false
         clientIdentity = nil
         handshakeDeviceName = nil
         startupPrepared = false
@@ -881,6 +890,14 @@ class StreamingServer {
                     if connectionReady { sendDesktopGeometry() }
                 }
 
+            case WireMessage.clientSupportsAudio:
+                consumeInputBytes(1)
+                clientSupportsAudio = true
+                debugLog("Client can play audio")
+                // Late opt-in (slow link): the owner already saw a client
+                // without audio, so tell it again.
+                if connectionReady { onClientConnected?() }
+
             case WireMessage.clientIdentity:
                 // Type + DeviceIdentityCodec payload (32-byte UUID, count
                 // byte, 2×count name bytes; all high-bit). Sent BEFORE type 8
@@ -986,6 +1003,19 @@ class StreamingServer {
             // Track frame age at send time for pipeline profiling
             let sendAge = DispatchTime.now().uptimeNanoseconds - timestamp
             self.updateStats(bytes: data.count, frameAgeNs: sendAge)
+        }
+    }
+
+    func sendAudio(_ pcm: Data) {
+        guard let connection = connection, !isStopped, connectionReady, clientSupportsAudio else { return }
+
+        frameQueue.async { [weak self] in
+            guard let self = self else { return }
+            var packet = Data(capacity: pcm.count + 5)
+            packet.append(WireMessage.audio)
+            self.appendFrameSize(pcm.count, to: &packet)
+            packet.append(pcm)
+            connection.send(content: packet, completion: .contentProcessed { _ in })
         }
     }
 

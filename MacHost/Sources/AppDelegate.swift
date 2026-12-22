@@ -54,6 +54,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
     let pairedDeviceStore = PairedDeviceStore()
     let deviceProfileStore = DeviceProfileStore()
+    private var tabletAudio: TabletAudio?
     /// Profile key of the tablet currently streaming (nil when none, or when
     /// it is an older USB app that does not identify itself).
     private var activeProfileKey: String?
@@ -257,6 +258,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self = self, self.settings.isRunning, !self.isSwitchingProfile else { return }
                 print("🔄 Display transform changed: \(rotation)°, h=\(flipHorizontal), v=\(flipVertical)")
                 self.streamingServer?.updateDisplayTransform(rotation: rotation, flipHorizontal: flipHorizontal, flipVertical: flipVertical)
+            }
+            .store(in: &cancellables)
+
+        settings.$audioEnabled
+            .dropFirst()
+            .sink { [weak self] enabled in
+                self?.updateTabletAudio(enabled: enabled)
             }
             .store(in: &cancellables)
 
@@ -619,6 +627,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self.screenCapture?.requestKeyframeOrReplayCachedFrame(force: true)
                 Task { @MainActor in
                     self.settings.clientConnected = true
+                    self.updateTabletAudio(enabled: self.settings.audioEnabled)
                 }
             }
             // Runs synchronously on the server's network queue BEFORE the
@@ -647,6 +656,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self = self else { return }
                 Task { @MainActor in
                     self.settings.clientConnected = false
+                    self.updateTabletAudio(enabled: self.settings.audioEnabled)
                     self.closeActiveProfile()
                     // Final lastConnected snapshot at the disconnect moment, then
                     // freeze (currentWirelessDevice = nil stops the rolling update
@@ -908,9 +918,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settings.isRunning = false
         settings.displayCreated = false
         settings.clientConnected = false
+        updateTabletAudio(enabled: settings.audioEnabled)
         settings.currentWirelessDevice = nil
         settings.currentFPS = 0
         settings.currentBitrate = 0
+    }
+
+    /// Runs only while the connected tablet app can play sound; older ones
+    /// would leave the apps on it silent.
+    private func updateTabletAudio(enabled: Bool) {
+        guard enabled, settings.clientConnected, let server = streamingServer, server.clientSupportsAudio else {
+            tabletAudio?.stop()
+            tabletAudio = nil
+            return
+        }
+        guard tabletAudio == nil else { return }
+        tabletAudio = TabletAudio(
+            displayID: { [weak self] in self?.virtualDisplayManager?.displayID },
+            onPCM: { [weak server] in server?.sendAudio($0) }
+        )
+        tabletAudio?.start()
     }
 
     func stopServer() {
