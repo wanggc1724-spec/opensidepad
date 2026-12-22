@@ -1,0 +1,52 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main, feature/ipad-windows]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake -S WindowsHost -B build -A x64
+          cmake --build build --config Release -- /v:m 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE) { Select-String -Path build.log -Pattern 'error' | Select-Object -First 9 | ForEach-Object { "::error::$($_.Line)" }; exit 1 }
+
+      - name: Protocol test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: End-to-end test on the runner's display
+        shell: pwsh
+        run: |
+          pip install --quiet av pillow numpy
+          python WindowsHost/tests/e2e.py build/Release/headless.exe
+
+      - name: Install the virtual display driver
+        shell: pwsh
+        run: |
+          choco install nefcon -y --no-progress | Select-Object -Last 3
+          Invoke-WebRequest https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip -OutFile vdd.zip
+          Expand-Archive vdd.zip vdd
+          $inf = (Get-ChildItem vdd -Recurse -Filter *.inf)[0]
+          New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
+          Get-ChildItem vdd -Recurse -Filter vdd_settings.xml | Copy-Item -Destination C:\VirtualDisplayDriver
+          Get-ChildItem vdd -Recurse | ForEach-Object FullName
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            build/Release/OpenSidePad.exe
+            e2e.png

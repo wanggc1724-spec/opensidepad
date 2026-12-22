@@ -1,0 +1,48 @@
+name: OpenSidePad
+options:
+  bundleIdPrefix: com.opensidepad
+  deploymentTarget: {iOS: "16.0"}
+settings:
+  SWIFT_VERSION: "5.0"
+  MARKETING_VERSION: "1.5.0"
+  CURRENT_PROJECT_VERSION: "1"
+  TARGETED_DEVICE_FAMILY: "2"
+targets:
+  OpenSidePad:
+    type: application
+    platform: iOS
+    sources: [Sources, Resources]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.opensidepad.ipad
+      CODE_SIGN_STYLE: Automatic
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: OpenSidePad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSLocalNetworkUsageDescription: Connects to your computer to show its extra display.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.opensidepad.pair
+            CFBundleURLSchemes: [sidescreen]
+  OpenSidePadTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - path: ../AndroidClient/app/src/main/assets/demo.h264
+        buildPhase: resources
+    dependencies: [{target: OpenSidePad}]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+schemes:
+  OpenSidePad:
+    build: {targets: {OpenSidePad: all, OpenSidePadTests: [test]}}
+    test: {targets: [OpenSidePadTests]}
