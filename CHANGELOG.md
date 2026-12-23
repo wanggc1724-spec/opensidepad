@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.4.2] - 2026-12-23
 
-- Fixed: crackling sound on Android and iPad over Wi-Fi.
+Android only; the Mac app is unchanged since 1.4.1. The iPad source has the same fix.
+
+- Fixed: crackling sound over Wi-Fi.
 
 ## [1.5.0-beta.1] - 2026-12-23
 
