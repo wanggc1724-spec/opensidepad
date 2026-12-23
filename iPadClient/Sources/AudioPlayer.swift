@@ -2,14 +2,18 @@ import AVFoundation
 
 /// Plays the host's sound: 48 kHz stereo, interleaved signed 16-bit PCM.
 final class AudioPlayer {
-    /// 100 ms: rides out Wi-Fi jitter, and is the most the sound can lag.
-    private static let maxQueuedFrames = 4800
+    /// 150 ms, queued as silence whenever the queue has run dry. Starting again with an
+    /// empty queue would leave every later Wi-Fi hiccup audible, as crackling.
+    private static let reserveFrames = 7200
+    /// 300 ms, the most the sound can lag.
+    private static let maxQueuedFrames = 14400
 
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
     private let lock = NSLock()
     private var queuedFrames = 0
+    private var skipping = false
 
     init() {
         engine.attach(node)
@@ -18,7 +22,7 @@ final class AudioPlayer {
 
     func play(_ pcm: Data) {
         let frames = pcm.count / 4
-        guard frames > 0, startIfNeeded(), reserve(frames),
+        guard frames > 0, startIfNeeded(), let silence = reserve(frames),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
               let channels = buffer.floatChannelData else { return }
         buffer.frameLength = AVAudioFrameCount(frames)
@@ -30,6 +34,15 @@ final class AudioPlayer {
                 }
             }
         }
+        if silence > 0, let quiet = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(silence)) {
+            quiet.frameLength = quiet.frameCapacity // New buffers are zeroed.
+            schedule(quiet)
+        }
+        schedule(buffer)
+    }
+
+    private func schedule(_ buffer: AVAudioPCMBuffer) {
+        let frames = Int(buffer.frameLength)
         node.scheduleBuffer(buffer, completionCallbackType: .dataConsumed) { [weak self] _ in self?.release(frames) }
     }
 
@@ -52,13 +65,17 @@ final class AudioPlayer {
         }
     }
 
-    /// False when the queue is full: that sound is dropped, so it can't fall behind the picture.
-    private func reserve(_ frames: Int) -> Bool {
+    /// The silence to queue first, or nil to drop this sound: once the queue has overflowed,
+    /// until it is back at the reserve, so sound can't fall behind the picture.
+    private func reserve(_ frames: Int) -> Int? {
         lock.lock()
         defer { lock.unlock() }
-        guard queuedFrames == 0 || queuedFrames + frames <= Self.maxQueuedFrames else { return false }
-        queuedFrames += frames
-        return true
+        if queuedFrames <= Self.reserveFrames { skipping = false }
+        if queuedFrames + frames > Self.maxQueuedFrames { skipping = true }
+        if skipping { return nil }
+        let silence = queuedFrames == 0 ? Self.reserveFrames : 0
+        queuedFrames += silence + frames
+        return silence
     }
 
     private func release(_ frames: Int) {
