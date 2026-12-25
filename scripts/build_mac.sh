@@ -79,6 +79,12 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
     <string>13.0</string>
     <key>LSUIElement</key>
     <false/>
+    <key>SUFeedURL</key>
+    <string>https://github.com/wanggc1724-spec/opensidepad/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>eYeLtVpoTWHuWoe4irTcvaZPLBbCXGzBp8kDoonjm+g=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>

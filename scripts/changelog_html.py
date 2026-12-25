@@ -14,7 +14,7 @@ for line in lines:
     if re.match(r"^## \[" + re.escape(version) + r"\]", line):
         inside = True
         continue
-    if inside and line.startswith("---"):
+    if inside and line.startswith(("---", "## [")):
         break
     if inside:
         section.append(line)

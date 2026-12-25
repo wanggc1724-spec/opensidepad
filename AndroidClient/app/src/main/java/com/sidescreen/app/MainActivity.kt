@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        appUpdater = AppUpdater(this)
+        appUpdater = AppUpdater(this) { !isStreamingUi }
         reviewPrompter = ReviewPrompter(this) { !isStreamingUi }
 
         // Apply fullscreen mode immediately

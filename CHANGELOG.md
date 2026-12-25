@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.4.3] - 2026-12-25
 
+- New: updates with one click. The Mac app checks GitHub once a day, the Android app when it opens; both ask before downloading. Install this version by hand one last time.
 - Fixed (Mac): sound went to the tablet's speaker while the Mac was using headphones. It now stays in the headphones, or the Bluetooth speaker.
 
 ## [1.4.2] - 2026-12-23

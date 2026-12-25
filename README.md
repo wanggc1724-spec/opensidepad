@@ -40,6 +40,10 @@ OpenSidePad 基于 [Tran Vuong Quoc Dat](https://github.com/tranvuongquocdat) �
 
 Mac 版没有经过 Apple 公证，第一次打开会被系统拦下。先点“完成”，再到“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。
 
+### 更新
+
+从 1.4.3 开始，有新版时会弹窗询问，点一下就能下载更新：Mac 每天检查一次，也可以在菜单里点 Check for Updates…；Android 在打开应用时检查，安装前系统会再确认一次。更早的版本需要先手动装一次新版。Windows 和 iPad 版暂时要手动更新。
+
 ### Windows（测试版）
 
 需要 Windows 10 2004 以上，64 位。
