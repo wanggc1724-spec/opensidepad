@@ -69,11 +69,15 @@ class AppUpdater(
     /** Call when the app is idle (not streaming), typically from onResume. */
     fun checkForUpdate() {
         val now = SystemClock.elapsedRealtime()
-        if (activity.packageName.endsWith(".debug") || lastCheck?.let { now - it < CHECK_INTERVAL_MS } == true) return
+        val checkedRecently = lastCheck?.let { now - it < CHECK_INTERVAL_MS } ?: false
+        if (activity.packageName.endsWith(".debug") || checkedRecently) return
         lastCheck = now
         activity.lifecycleScope.launch {
             try {
-                val sums = withContext(Dispatchers.IO) { open("SHA256SUMS.txt").inputStream.use { it.reader().readText() } }
+                val sums =
+                    withContext(Dispatchers.IO) {
+                        open("SHA256SUMS.txt").inputStream.use { it.reader().readText() }
+                    }
                 val release = ApkRelease.parse(sums)
                 val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
                 updDiag("Installed $installed, latest ${release?.version}")
@@ -188,7 +192,8 @@ class AppUpdater(
         val connection = URL(DOWNLOAD_URL + file).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
-        if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("GitHub answered ${connection.responseCode}")
+        val status = connection.responseCode
+        if (status != HttpURLConnection.HTTP_OK) throw IOException("GitHub answered $status")
         return connection
     }
 }
