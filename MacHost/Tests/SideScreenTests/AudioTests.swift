@@ -1,6 +1,7 @@
 import AVFoundation
 import Network
 import XCTest
+import CoreAudio
 @testable import SideScreen
 
 final class AudioTests: XCTestCase {
@@ -103,5 +104,12 @@ final class AudioTests: XCTestCase {
         XCTAssertTrue(TabletAudio.counts(layer: 0, frame: CGRect(x: 10, y: 10, width: 300, height: 200), displays: [mac, tablet]))
         XCTAssertTrue(TabletAudio.counts(layer: 101, frame: CGRect(x: 1728, y: 0, width: 1728, height: 1117), displays: [mac, tablet]))
         XCTAssertFalse(TabletAudio.counts(layer: 101, frame: CGRect(x: 1728, y: -32, width: 1920, height: 32), displays: [mac, tablet]))
+    }
+
+    func testHeadphonesKeepTheSound() {
+        XCTAssertTrue(TabletAudio.isHeadphones(transport: kAudioDeviceTransportTypeBluetooth, source: nil))
+        XCTAssertTrue(TabletAudio.isHeadphones(transport: kAudioDeviceTransportTypeBuiltIn, source: 0x6864_706E))
+        XCTAssertFalse(TabletAudio.isHeadphones(transport: kAudioDeviceTransportTypeBuiltIn, source: 0x6973_706B)) // 'ispk'
+        XCTAssertFalse(TabletAudio.isHeadphones(transport: kAudioDeviceTransportTypeHDMI, source: nil))
     }
 }

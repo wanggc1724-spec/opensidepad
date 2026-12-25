@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+- Fixed (Mac): sound went to the tablet's speaker while the Mac was using headphones. It now stays in the headphones, or the Bluetooth speaker.
+
 ## [1.4.2] - 2026-12-23
 
 Android only; the Mac app is unchanged since 1.4.1. The iPad source has the same fix.

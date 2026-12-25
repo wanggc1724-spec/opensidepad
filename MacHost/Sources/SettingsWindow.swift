@@ -1027,7 +1027,7 @@ struct SettingsView: View {
                         .disabled(!TabletAudio.isSupported)
                 }
                 Text(TabletAudio.isSupported
-                    ? "An app with windows on both follows its largest one."
+                    ? "An app with windows on both follows its largest one. While the Mac uses headphones or a Bluetooth speaker, all sound stays there."
                     : "Requires macOS 14.2 or later.")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)

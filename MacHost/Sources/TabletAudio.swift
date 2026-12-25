@@ -7,7 +7,8 @@ import Foundation
 /// apps go silent on the Mac; every other app keeps playing there.
 ///
 /// Sound belongs to a process, not a window, so an app follows its largest
-/// window. Uses Core Audio process taps (macOS 14.2+). A tap ends with this
+/// window. While the Mac plays through headphones, all sound stays in them.
+/// Uses Core Audio process taps (macOS 14.2+). A tap ends with this
 /// process, so the Mac can't be left muted.
 final class TabletAudio {
     static var isSupported: Bool {
@@ -120,7 +121,7 @@ final class TabletAudio {
         apps = Self.appsOnDisplay(display, windows: Self.settled(windows, last: lastFrames), previous: apps)
         lastFrames = Dictionary(windows.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
 
-        let processes = Set(Self.audioProcesses().filter { process in
+        let processes = Self.playsThroughHeadphones() ? [] : Set(Self.audioProcesses().filter { process in
             guard let pid: pid_t = Self.read(process, kAudioProcessPropertyPID, 0) else { return false }
             return apps.contains(pid) || apps.contains(Self.responsiblePID?(pid) ?? pid)
         })
@@ -138,10 +139,29 @@ final class TabletAudio {
         }
     }
 
+    // MARK: - Headphones
+
+    /// Bluetooth doesn't tell headphones from speakers; both are taken as the
+    /// place the user wants to hear the Mac.
+    static func isHeadphones(transport: UInt32, source: UInt32?) -> Bool {
+        switch transport {
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return true
+        case kAudioDeviceTransportTypeBuiltIn: return source == 0x6864_706E // 'hdpn', the headphone jack
+        default: return false
+        }
+    }
+
+    private static func playsThroughHeadphones() -> Bool {
+        guard let device: AudioObjectID = read(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, 0),
+              let transport: UInt32 = read(device, kAudioDevicePropertyTransportType, 0) else { return false }
+        return isHeadphones(transport: transport, source: read(device, kAudioDevicePropertyDataSource, 0, scope: kAudioObjectPropertyScopeOutput))
+    }
+
     // MARK: - Core Audio
 
-    private static func read<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T) -> T? {
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    private static func read<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T,
+                                scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> T? {
+        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
         var value = initial
         var size = UInt32(MemoryLayout<T>.size)
         let status = withUnsafeMutablePointer(to: &value) { AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0) }
