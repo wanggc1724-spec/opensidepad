@@ -94,7 +94,10 @@ class AppUpdater(
     private fun offer(release: ApkRelease) {
         MaterialAlertDialogBuilder(activity)
             .setTitle("OpenSidePad ${release.version} is available")
-            .setMessage("It downloads from GitHub, then Android asks you to install it. Your settings and pairings stay.")
+            .setMessage(
+                "It downloads from GitHub, then Android asks you to install it. " +
+                    "Your settings and pairings stay.",
+            )
             .setPositiveButton("Update") { _, _ -> update(release) }
             .setNegativeButton("Later", null)
             .show()
